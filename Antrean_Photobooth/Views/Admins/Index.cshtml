@@ -1,0 +1,365 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering;
+@using Microsoft.AspNetCore.Http
+
+@{
+    ViewData["Title"] = "Admin Panel - Photo Booth";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operator - Photo Booth</title>
+
+    <link href="~/lib/adminlte/plugins/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/lib/adminlte/dist/css/adminlte.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --terracotta: #D05338;
+            --teal: #01757C;
+            --orange: #FCAE5A;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Kartu Statistik */
+        .card-stat {
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .bg-terra {
+            background-color: var(--terracotta);
+        }
+
+        .bg-teal {
+            background-color: var(--teal);
+        }
+
+        .bg-orange {
+            background-color: var(--orange);
+            color: #333;
+        }
+
+        .big-number {
+            font-size: 3rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        /* Panel Kontrol */
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            text-align: center;
+            margin-top: 20px;
+            border-top: 5px solid var(--teal);
+        }
+
+        .current-display {
+            font-size: 5rem;
+            font-weight: bold;
+            color: var(--terracotta);
+        }
+
+        /* Tombol */
+        .btn-call {
+            background-color: var(--teal);
+            color: white;
+            width: 100%;
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 50px;
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 5px 15px rgba(1, 117, 124, 0.3);
+        }
+
+            .btn-call:hover {
+                background-color: var(--terracotta);
+                transform: scale(1.02);
+            }
+
+        /* Tabel */
+        .table-responsive {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+
+        .badge-waiting {
+            background-color: var(--orange);
+            color: #333;
+        }
+
+        .badge-served {
+            background-color: var(--teal);
+            color: white;
+        }
+    </style>
+</head>
+<body class="hold-transition layout-top-nav">
+    <div class="wrapper">
+
+        <nav class="main-header navbar navbar-expand-md navbar-light navbar-white" style="border-bottom: 3px solid var(--terracotta);">
+            <div class="container">
+                <a href="#" class="navbar-brand">
+                    <span class="brand-text font-weight-bold" style="color: var(--teal);">Panel Operator</span>
+                </a>
+                <button class="navbar-toggler" type="button" onclick="location.reload()">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="content-wrapper">
+            <div class="content-header">
+                <div class="container">
+                    <div class="row mb-2">
+                        <div class="col-sm-6"><h1 class="m-0">Dashboard Antrian</h1></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="container">
+
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <div class="row">
+                                <div class="col-md-4 col-sm-6 col-12 mb-3">
+                                    <div class="card-stat bg-teal">
+                                        <div class="big-number" id="lblTotal">0</div>
+                                        <div>Total Pendaftar</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 mb-3">
+                                    <div class="card-stat bg-orange">
+                                        <div class="big-number" id="lblSisa">0</div>
+                                        <div>Menunggu</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 col-sm-6 col-12 mb-3">
+                                    <div class="card-stat bg-terra">
+                                        <div class="big-number" id="lblSekarang">0</div>
+                                        <div>Sedang Dilayani</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <h5 style="color: var(--teal); font-weight:bold; margin-bottom:15px;">
+                                    <i class="fas fa-list"></i> Daftar Peserta
+                                </h5>
+                                <table class="table table-hover table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>No</th>
+                                            <th>Nama</th>
+                                            <th>No. HP</th>
+                                            <th>Jam</th>
+                                            <th>Pembayaran</th>
+                                            <th>Status</th>
+                                           
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBody">
+                                        <tr><td colspan="5" class="text-center">Memuat data...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="control-panel">
+                                <h3 style="color: var(--teal); margin-bottom: 20px;">Kontrol</h3>
+                                <p class="text-muted">Nomor Aktif:</p>
+                                <div class="current-display" id="displayBig">0</div>
+                                <hr>
+                                <button class="btn btn-call mb-3" onclick="panggilNext()">
+                                    <i class="fas fa-bullhorn"></i> PANGGIL NEXT
+                                </button>
+                                <button class="btn btn-warning font-weight-bold" onclick="undoCall()" style="width: 100%; border-radius: 50px; color: #fff;">
+                                    <i class="fas fa-undo-alt"></i> Salah Pencet?
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <footer class="main-footer">
+            <div class="float-right d-none d-sm-inline">Photo Booth System</div>
+            <strong>Copyright &copy; 2025 NHKBP Tj. Piayu.</strong>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/adminlte/dist/js/adminlte.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            refreshAll();
+            // Auto refresh setiap 5 detik agar tabel selalu update
+            setInterval(refreshAll, 5000);
+        });
+
+        function refreshAll() {
+            loadStats();
+            loadTable();
+        }
+
+        // 1. Load Statistik & Angka Besar
+        function loadStats() {
+            $.ajax({
+                url: '/Admins/GetDashboardStats',
+                type: 'GET',
+                success: function (res) {
+                    if (res.success) {
+                        $('#lblTotal').text(res.data.totalDaftar);
+                        $('#lblSisa').text(res.data.sisaAntrian);
+                        $('#lblSekarang').text(res.data.nomorSekarang);
+                        $('#displayBig').text(res.data.nomorSekarang);
+                    }
+                }
+            });
+        }
+
+        // 2. Load Tabel Peserta (Fungsi Baru)
+        // 2. Load Tabel (Update Logika Status Selesai)
+        function loadTable() {
+            $.ajax({
+                url: '/Admins/GetAntrianList',
+                type: 'GET',
+                success: function (res) {
+                    if (res.success) {
+                        var html = '';
+                        var data = res.data;
+
+                        if(data.length === 0) {
+                            html = '<tr><td colspan="6" class="text-center text-muted">Belum ada pendaftar hari ini.</td></tr>';
+                        } else {
+                            $.each(data, function(i, item) {
+                                var statusBadge = '';
+                                var paymentBadge = ''; 
+                                var rowStyle = '';
+
+                                // --- LOGIKA STATUS ---
+                                if(item.status === 0) { 
+                                    // MENUNGGU
+                                    statusBadge = '<span class="badge badge-waiting"><i class="far fa-clock"></i> Menunggu</span>';
+                                } 
+                                else if(item.status === 1) { 
+                                    // SEDANG DIPANGGIL (AKTIF)
+                                    statusBadge = '<span class="badge badge-active"><i class="fas fa-camera"></i> Sedang Foto</span>';
+                                    // Warna baris biru muda agar mencolok
+                                    rowStyle = 'style="background-color: #00bfff; border-left: 5px solid var(--teal);"';
+                                } 
+                                else { 
+                                    // SELESAI (Status 2)
+                                    // Kita buat tetap terlihat jelas, tapi warnanya abu-abu soft
+                                    statusBadge = '<span class="badge badge-secondary" style="background-color: #6c757d;"><i class="fas fa-check-double"></i> Selesai</span>';
+                                    rowStyle = 'style="background-color: #f4f4f4; color: #666;"'; 
+                                }
+
+                                // --- LOGIKA PEMBAYARAN ---
+                                var payType = item.paymentType ? item.paymentType.toUpperCase() : '-';
+                                if(payType.includes('QRIS')) {
+                                    paymentBadge = '<span class="badge badge-info" style="background-color:#17a2b8; color:white;"><i class="fas fa-qrcode"></i> QRIS</span>';
+                                } else if (payType.includes('CASH') || payType.includes('TUNAI')) {
+                                    paymentBadge = '<span class="badge badge-success" style="background-color:#28a745; color:white;"><i class="fas fa-money-bill-wave"></i> CASH</span>';
+                                } else {
+                                     paymentBadge = '<span class="badge badge-secondary">-</span>';
+                                }
+
+                                var noDisplay = `<b style="font-size:1.2rem; color:${item.status === 2 ? '#888' : 'var(--terracotta)'}">${item.nomor}</b>`;
+
+                                html += `<tr ${rowStyle}>
+                                            <td>${noDisplay}</td>
+                                            <td><b>${item.nama}</b></td>
+                                            <td>${item.noHp}</td>
+                                            <td>${item.jam}</td>
+                                            <td>${paymentBadge}</td>
+                                            <td>${statusBadge}</td>
+                                         </tr>`;
+                            });
+                        }
+                        $('#tableBody').html(html);
+                    }
+                }
+            });
+        }
+
+        // 3. Panggil Next
+        function panggilNext() {
+            var btn = $('.btn-call');
+            btn.prop('disabled', true).text('Memproses...');
+
+            $.ajax({
+                url: '/Admins/PanggilSelanjutnya',
+                type: 'POST',
+                success: function (res) {
+                    if (res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Memanggil No. ' + res.calledNumber,
+                            timer: 1000,
+                            showConfirmButton: false
+                        });
+                        refreshAll(); // Update angka & tabel langsung
+                    } else {
+                        Swal.fire({ icon: 'info', title: 'Info', text: res.message });
+                    }
+                },
+                error: function() { Swal.fire('Error', 'Gagal koneksi server', 'error'); },
+                complete: function() { btn.prop('disabled', false).html('<i class="fas fa-bullhorn"></i> PANGGIL NEXT'); }
+            });
+        }
+
+        // 4. Undo Panggilan
+        function undoCall() {
+            Swal.fire({
+                title: 'Batalkan Panggilan?',
+                text: "Nomor terakhir akan kembali ke status menunggu.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#FCAE5A',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Ya, Batalkan!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/Admins/UndoPanggilan',
+                        type: 'POST',
+                        success: function (res) {
+                            if (res.success) {
+                                Swal.fire({ icon: 'success', title: 'Berhasil Dibatalkan', timer: 1000, showConfirmButton: false });
+                                refreshAll();
+                            }
+                        }
+                    });
+                }
+            })
+        }
+    </script>
+</body>
+</html>

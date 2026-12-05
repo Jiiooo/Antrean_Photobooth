@@ -1,0 +1,737 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering;
+@using Microsoft.AspNetCore.Http
+
+@{
+    //ViewData["Title"] = "Login Page";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NHKBP Tj. PIAYU - Antrian Photo Booth</title>
+
+    <link href="~/lib/adminlte/plugins/fontawesome-free/css/all.min.css" rel="stylesheet" />
+    <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/lib/adminlte/dist/css/adminlte.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --terracotta: #D05338;
+            --orange: #FCAE5A;
+            --cream: #FCECCC;
+            --teal: #01757C;
+        }
+
+        body {
+            background-color: var(--cream);
+            color: var(--teal);
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .booth-container {
+            text-align: center;
+            width: 100%;
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+            padding-bottom: 100px;
+        }
+
+        .main-title {
+            font-family: 'Pacifico', cursive;
+            color: var(--terracotta);
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px var(--orange);
+        }
+
+        .main-title2 {
+            font-family: 'Pacifico', cursive;
+            color: var(--terracotta);
+            font-size: clamp(2rem, 8vw, 2.5rem);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px var(--orange);
+        }
+
+        .sub-title {
+            font-size: clamp(0.9rem, 4vw, 1.2rem);
+            color: var(--teal);
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        /* --- VISUAL ANTRIAN --- */
+        .queue-board {
+            background-color: var(--teal);
+            color: var(--cream);
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border: 4px solid var(--terracotta);
+            min-width: 280px;
+            position: relative;
+        }
+
+            .queue-board::before, .queue-board::after {
+                content: '';
+                position: absolute;
+                top: 10px;
+                width: 15px;
+                height: 15px;
+                background-color: var(--orange);
+                border-radius: 50%;
+                box-shadow: inset 2px 2px 2px rgba(0,0,0,0.2);
+            }
+
+            .queue-board::before {
+                left: 10px;
+            }
+
+            .queue-board::after {
+                right: 10px;
+            }
+
+        .queue-label {
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: block;
+            opacity: 0.9;
+        }
+
+        .queue-number {
+            font-size: 5rem;
+            font-weight: 700;
+            line-height: 1;
+            font-family: 'Courier New', monospace;
+            text-shadow: 3px 3px 0px var(--terracotta);
+        }
+
+        .queue-status {
+            background-color: var(--orange);
+            color: var(--teal);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        /* --- TOMBOL --- */
+        .btn-register {
+            background-color: var(--terracotta);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            border: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(208, 83, 56, 0.4);
+            width: 100%;
+            max-width: 300px;
+        }
+
+            .btn-register:hover {
+                background-color: white;
+                color: var(--terracotta);
+                border: 2px solid var(--terracotta);
+                transform: translateY(-2px);
+                cursor: pointer;
+            }
+
+        /* Dekorasi Background */
+        .bg-decor {
+            position: fixed;
+            border-radius: 50%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .decor-1 {
+            width: 40vw;
+            height: 40vw;
+            background: var(--orange);
+            opacity: 0.2;
+            top: -5vw;
+            left: -5vw;
+        }
+
+        .decor-2 {
+            width: 50vw;
+            height: 50vw;
+            background: var(--teal);
+            opacity: 0.1;
+            bottom: -10vw;
+            right: -10vw;
+        }
+
+        /* Media Query */
+        @@media (max-height: 600px) {
+            .queue-number {
+                font-size: 3.5rem;
+            }
+
+            .queue-board {
+                padding: 10px;
+                margin-bottom: 15px;
+            }
+
+            .main-title {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* --- Style Pilihan Paket --- */
+        .package-selector {
+            padding: 0 5px;
+        }
+
+        .package-option {
+            position: relative;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+        .package-selector input[type="radio"] {
+            display: none;
+        }
+
+        .package-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 10px;
+            border: 2px solid var(--teal);
+            border-radius: 12px;
+            background-color: white;
+            color: var(--teal);
+            transition: all 0.3s ease;
+            height: 100px;
+            opacity: 0.6;
+        }
+
+            .package-card i {
+                font-size: 1.8rem;
+                margin-bottom: 8px;
+            }
+
+            .package-card span {
+                font-weight: bold;
+                font-size: 0.9rem;
+                text-align: center;
+            }
+
+        .package-selector:hover .package-card {
+            opacity: 1;
+            border-color: var(--terracotta);
+        }
+
+        .package-selector input[type="radio"]:checked + .package-card {
+            background-color: var(--terracotta);
+            color: white;
+            border-color: var(--terracotta);
+            opacity: 1;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(208, 83, 56, 0.3);
+        }
+
+            .package-selector input[type="radio"]:checked + .package-card::after {
+                content: '\f00c';
+                font-family: 'Font Awesome 5 Free';
+                font-weight: 900;
+                position: absolute;
+                top: -8px;
+                right: -8px;
+                background: var(--orange);
+                color: var(--teal);
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.7rem;
+                border: 2px solid white;
+            }
+
+        /* --- FOOTER STYLE --- */
+        .site-footer {
+            position: fixed; /* Agar selalu menempel di bawah */
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            padding: 15px;
+            font-size: 0.75rem; /* Ukuran font pas, tidak mengganggu */
+            color: var(--teal);
+            z-index: 20; /* Pastikan di atas elemen dekorasi */
+            background: rgba(252, 236, 204, 0.8); /* Warna Cream transparan agar tulisan terbaca */
+            backdrop-filter: blur(2px); /* Efek blur modern */
+        }
+
+            .site-footer b {
+                color: var(--terracotta);
+                font-weight: 700;
+            }
+
+        /* --- 1. STYLE UTAMA LOGO (Desktop) --- */
+        .logo-corner {
+            position: absolute;
+            top: 25px;
+            z-index: 30;
+            width: 120px;
+            height: auto;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .logo-left {
+            left: 30px;
+        }
+
+        .logo-right {
+            right: 30px;
+        }
+
+        /* --- 2. RESPONSIF & JARAK AMAN (ANTI-TABRAKAN) --- */
+
+        /* A. Tablet & HP Besar (Max 768px) */
+        @@media (max-width: 768px) {
+            .logo-corner {
+                width: 90px;
+                top: 20px;
+            }
+
+            .logo-left {
+                left: 20px;
+            }
+
+            .logo-right {
+                right: 20px;
+            }
+            /* Logo turun ~110px, kita kasih jarak jadi 130px */
+            .main-title {
+                margin-top: 130px;
+            }
+        }
+
+        /* B. HP Large (Max 425px) */
+        @@media (max-width: 425px) {
+            .logo-corner {
+                width: 80px;
+                top: 15px;
+            }
+
+            .logo-left {
+                left: 15px;
+            }
+
+            .logo-right {
+                right: 15px;
+            }
+            /* Logo turun ~95px, kita kasih jarak jadi 110px */
+            .main-title {
+                margin-top: 110px;
+                font-size: 2.5rem;
+            }
+        }
+
+        /* C. HP Medium (Max 375px) */
+        @@media (max-width: 375px) {
+            .logo-corner {
+                width: 65px;
+                top: 12px;
+            }
+
+            .logo-left {
+                left: 10px;
+            }
+
+            .logo-right {
+                right: 10px;
+            }
+            /* Logo turun ~77px, kita kasih jarak jadi 95px */
+            .main-title {
+                margin-top: 95px;
+                font-size: 2.2rem;
+            }
+        }
+
+        /* D. HP Small (Max 320px) */
+        @@media (max-width: 320px) {
+            .logo-corner {
+                width: 50px;
+                top: 10px;
+            }
+
+            .logo-left {
+                left: 5px;
+            }
+
+            .logo-right {
+                right: 5px;
+            }
+            /* Logo turun ~60px, kita kasih jarak jadi 80px */
+            .main-title {
+                margin-top: 80px;
+                font-size: 1.8rem;
+            }
+        }
+
+    
+
+
+    </style>
+</head>
+<body>
+
+    <img src="~/images/logo/logo1.PNG" alt="Logo Kiri" class="logo-corner logo-left">
+
+    <img src="~/images/logo/logo2.PNG" alt="Logo Kanan" class="logo-corner logo-right">
+
+    <div class="bg-decor decor-1"></div>
+    <div class="bg-decor decor-2"></div>
+
+    <div class="booth-container">
+        <h1 class="main-title">Antrian Photo Booth</h1>
+        <h1 class="main-title2">NHKBP TJ.PIAYU</h1>
+        <p class="sub-title">Silakan daftar untuk mendapatkan nomor</p>
+
+        <div class="queue-board">
+            <span class="queue-label">Sedang Dipanggil</span>
+            <div class="queue-number" id="currentQueueDisplay">0</div>
+            <div class="queue-status"><i class="fas fa-spinner fa-spin"></i> Menunggu...</div>
+        </div>
+
+        <div>
+            <button type="button" class="btn btn-register" data-toggle="modal" data-target="#modalDaftar" data-bs-toggle="modal" data-bs-target="#modalDaftar">
+                <i class="fas fa-ticket-alt"></i> Ambil Antrian
+            </button>
+        </div>
+
+        <div style="margin-top: 20px; font-size: 0.8rem; opacity: 0.8;">
+            <i class="fas fa-users"></i> Status: <span id="totalWaiting" style="font-weight:bold">-</span> antrian sedang menunggu...
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            &copy; 2025 Created with <i class="fas fa-heart" style="color: var(--terracotta);"></i> by <b>Panitia Dokumentasi Natal NHKBP Tanjung Piayu</b>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="modalDaftar" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content" style="border-radius: 15px; border: 3px solid var(--terracotta);">
+                <div class="modal-header" style="background-color: var(--terracotta); color: white; border-radius: 12px 12px 0 0;">
+                    <h5 class="modal-title" id="modalLabel" style="font-weight:bold;">Isi Data Diri</h5>
+                    <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close" style="color: white;"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body" style="background-color: var(--cream);">
+                    <form id="formAntrian">
+                        <div class="form-group mb-3">
+                            <label style="color: var(--teal); font-weight: bold;">Nama Lengkap</label>
+                            <input type="text" class="form-control" id="inputNama" required placeholder="Nama Anda...">
+                        </div>
+                        <div class="form-group mb-3">
+                            <label style="color: var(--teal); font-weight: bold;">Email</label>
+                            <input type="email" class="form-control" id="inputEmail" placeholder="nama@email.com">
+                        </div>
+                        <div class="form-group mb-4">
+                            <label style="color: var(--teal); font-weight: bold;">No. Telepon WA</label>
+                            <input type="text" inputmode="numeric" class="form-control" id="inputTelp" required placeholder="08123456789" maxlength="20">
+                            <small class="text-danger" style="font-size: 0.7rem;">*Hanya angka.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label style="color: var(--teal); font-weight: bold; margin-bottom: 10px; display:block;">Paket Foto</label>
+                            <div class="package-selector">
+                                <label class="package-option">
+                                    <input type="radio" name="pilihanPaket" value="10 Menit" checked onchange="updateHarga(15000)">
+                                    <div class="package-card" style="height: auto; padding: 20px;">
+                                        <i class="fas fa-clock" style="font-size: 2rem; margin-bottom: 5px;"></i>
+                                        <span style="font-size: 1.2rem;">Sesi 5 Menit</span>
+                                        <small style="font-weight: normal; font-size: 0.8rem; margin-top: 5px;">Biaya: <b>Rp 15.000</b></small>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <label style="color: var(--teal); font-weight: bold; margin-bottom: 10px; display:block;">Metode Pembayaran</label>
+                            <div class="row">
+                                <div class="col-6 package-selector">
+                                    <label class="package-option">
+                                        <input type="radio" name="metodeBayar" value="Cash" checked>
+                                        <div class="package-card" style="height: 80px;">
+                                            <i class="fas fa-money-bill-wave" style="font-size: 1.5rem;"></i>
+                                            <span>Cash / Tunai</span>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-6 package-selector">
+                                    <label class="package-option">
+                                        <input type="radio" name="metodeBayar" value="QRIS">
+                                        <div class="package-card" style="height: 80px;">
+                                            <i class="fas fa-qrcode" style="font-size: 1.5rem;"></i>
+                                            <span>QRIS / Scan</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                    </form>
+                </div>
+                <div class="modal-footer" style="background-color: var(--cream); border-top: none;">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" id="btnLanjut" class="btn btn-primary" style="background-color: var(--teal); border: none; padding: 10px 30px; border-radius: 30px;">
+                        <i class="fas fa-paper-plane"></i> Lanjut
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/adminlte/dist/js/adminlte.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // HARGA STATIS (25 Ribu)
+                const hargaTerpilih = 15000;
+
+                $(document).ready(function () {
+                    // Jalankan antrian realtime
+                    updateQueueInfo();
+                    setInterval(updateQueueInfo, 3000);
+
+                    // --- EVENT LISTENER TOMBOL LANJUT ---
+                    $('#btnLanjut').on('click', function() {
+                        cekPembayaran();
+                    });
+                });
+
+                function updateQueueInfo() {
+                    $.ajax({
+                        url: '/Home/GetQueueStatus', type: 'GET',
+                        success: function (data) {
+                            $('#currentQueueDisplay').text(data.currentNumber);
+                            $('#totalWaiting').text(data.totalWaiting);
+                            if(data.isActive) {
+                                $('.queue-status').html('<i class="fas fa-camera"></i> Sesi Berlangsung').css('background-color', '#FCAE5A');
+                            } else {
+                                $('.queue-status').html('<i class="fas fa-clock"></i> Istirahat / Kosong').css('background-color', '#ddd');
+                            }
+                        }
+                    });
+                }
+
+                // --- STEP 1: LOGIKA CEK PEMBAYARAN ---
+                function cekPembayaran() {
+                    var nama = $('#inputNama').val();
+                    var telp = $('#inputTelp').val();
+                    var email = $('#inputEmail').val();
+                    var metode = $("input[name='metodeBayar']:checked").val();
+
+                    if (nama === "" || telp === "") {
+                        Swal.fire({ icon: 'warning', title: 'Data Belum Lengkap', text: 'Nama dan No Telepon wajib diisi!', confirmButtonColor: '#01757C' });
+                        return;
+                    }
+
+                    if (metode === "QRIS") {
+                        tampilPopupQRIS();
+                    } else {
+                        // Langsung proses jika Cash
+                        prosesKeServer(nama, email, telp, "Cash");
+                    }
+                }
+
+                // --- STEP 2: POPUP QRIS (Menampilkan Qris.jpg Asli) ---
+                function tampilPopupQRIS() {
+                    Swal.fire({
+                        title: 'Scan QRIS',
+                      html: `
+                    <div style="text-align:center;">
+                        <p style="font-size:0.9rem; color:#666; margin-bottom:5px;">Total Tagihan:</p>
+                        <h2 style="color:#D05338; font-weight:bold; margin:0; margin-bottom:15px;">Rp 15.000</h2>
+
+                        <div style="background:white; padding:10px; display:inline-block; border:1px solid #ddd; border-radius:10px;">
+                            <img src="/images/Qris1.jpg" alt="QRIS Scan" style="width:250px; height:auto; max-height:350px;">
+                        </div>
+
+                        <div style="background:#fff3cd; padding:10px; border-radius:5px; font-size:0.85rem; color:#856404; margin-top:15px; text-align:left;">
+                            <b>PENTING - IKUTI LANGKAH INI:</b><br>
+                            1. Scan QR di atas.<br>
+                            2. Pastikan Nama Penerima: <b>NAMA PENERIMA QRIS</b><br>
+                            3. Ketik Nominal <b>Rp 15.000</b> secara manual.<br>
+                            4. Klik tombol <b>"Saya Sudah Transfer"</b> di bawah.
+                        </div>
+                    </div>
+                `,
+                        showCancelButton: true,
+                        confirmButtonText: 'Saya Sudah Transfer',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#01757C',
+                        cancelButtonColor: '#d33',
+                        allowOutsideClick: false
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            var nama = $('#inputNama').val();
+                            var email = $('#inputEmail').val();
+                            var telp = $('#inputTelp').val();
+                            prosesKeServer(nama, email, telp, "QRIS");
+                        }
+                    });
+                }
+
+                       // --- STEP 3: KIRIM KE SERVER ---
+        function prosesKeServer(nama, email, telp, metodeBayar) {
+            Swal.fire({ title: 'Memproses...', html: 'Menyimpan data...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+
+            $.ajax({
+                url: '/Home/DaftarBaru', type: 'POST',
+                data: {
+                    nama: nama,
+                    email: email,
+                    noTelp: telp,
+                    paymentType: metodeBayar // Pastikan nama parameter sesuai dengan di Controller
+                },
+                success: function (response) {
+                    // ... (Kode success sama seperti sebelumnya) ...
+                     if(response.success) {
+                        $('#modalDaftar').modal('hide');
+                        $('#formAntrian')[0].reset();
+
+                        let instruksiWajib = '<div style="margin: 15px 0; padding:10px; background:#f0f0f0; border-radius:5px; font-weight:bold; color:#333; font-size:0.95rem; border:1px dashed #999;"><i class="fas fa-camera"></i> Mohon Screenshot antrian anda sebagai bukti pendaftaran 👍</div>';
+
+                        let infoBayar = (metodeBayar === "Cash")
+                            ? '<div style="color:#d35400; font-size:0.85rem; margin-bottom:5px;"><b>METODE: TUNAI (Bayar di Meja)</b></div>'
+                            : '<div style="color:#01757C; font-size:0.85rem; margin-bottom:5px;"><b>METODE: QRIS (Sudah Transfer)</b></div>';
+
+                        let statusWA = (response.message.includes("GAGAL") || response.message.includes("Error"))
+                            ? '<small style="color:#d33; font-weight:bold;"><i class="fas fa-exclamation-circle"></i> WA gagal (Gangguan Jaringan)</small>'
+                            : '<small style="color:green; font-weight:bold;"><i class="fab fa-whatsapp"></i> Notifikasi WhatsApp telah dikirim</small>';
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Hore! Berhasil Daftar',
+                            html: 'Nomor Antrian Anda:<br><b style="font-size: 4rem; color: #D05338; line-height:1.2;">' + response.yourNumber + '</b><br>' + infoBayar + instruksiWajib + statusWA,
+                            confirmButtonText: 'Saya Sudah Screenshot',
+                            confirmButtonColor: '#01757C',
+                            background: '#FCECCC',
+                            allowOutsideClick: false
+                        });
+                        updateQueueInfo();
+                    } else {
+                        Swal.fire('Oops...', response.message, 'error');
+                    }
+                },
+                error: function() { Swal.fire('Error', 'Gagal koneksi server.', 'error'); }
+            });
+        }
+        // // --- SUBMIT DENGAN SWEETALERT ---
+        // function submitAntrian() {
+        //     var nama = $('#inputNama').val();
+        //     var email = $('#inputEmail').val();
+        //     var telp = $('#inputTelp').val();
+
+        //     if (nama === "" || telp === "") {
+        //         Swal.fire({
+        //             icon: 'warning',
+        //             title: 'Data Belum Lengkap',
+        //             text: 'Nama dan No Telepon wajib diisi!',
+        //             confirmButtonColor: '#01757C'
+        //         });
+        //         return;
+        //     }
+
+        //     var btn = $('.modal-footer .btn-primary');
+        //     var originalText = btn.html();
+        //     btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Proses...');
+
+        //     $.ajax({
+        //         url: '/Home/DaftarBaru',
+        //         type: 'POST',
+        //         data: {
+        //             nama: nama,
+        //             email: email,
+        //             noTelp: telp
+        //         },
+        //         success: function (response) {
+        //             if(response.success) {
+        //                 $('#modalDaftar').modal('hide');
+        //                 $('#formAntrian')[0].reset();
+
+        //                 // --- LOGIKA BARU UNTUK DEBUGGING WA ---
+
+        //                 // Cek apakah pesan dari server mengandung kata "GAGAL"
+        //                 if (response.message.includes("GAGAL") || response.message.includes("Error")) {
+
+        //                     // TAMPILKAN ERROR WA DI SINI
+        //                     Swal.fire({
+        //                         icon: 'warning', // Pakai icon tanda seru
+        //                         title: 'Daftar Sukses, Tapi WA Gagal',
+        //                         html: 'Nomor Antrian: <b style="font-size: 2rem;">' + response.yourNumber + '</b><br><br>' +
+        //                               '<div style="background:#fee; color:red; padding:10px; font-size:0.8rem; border-radius:5px;">' +
+        //                               '<b>DEBUG INFO:</b><br>' + response.message + '</div>',
+        //                         confirmButtonText: 'Tutup',
+        //                         confirmButtonColor: '#d33'
+        //                     });
+
+        //                 } else {
+        //                     // JIKA WA SUKSES (Normal)
+        //                     Swal.fire({
+        //                         icon: 'success',
+        //                         title: 'Hore! Berhasil Daftar',
+        //                         html: 'Nomor Antrian Anda:<br><b style="font-size: 3rem; color: #D05338">' + response.yourNumber + '</b><br><small>Notifikasi WhatsApp telah dikirim</small>',
+        //                         confirmButtonText: 'Mantap!',
+        //                         confirmButtonColor: '#01757C',
+        //                         background: '#FCECCC'
+        //                     });
+        //                 }
+
+        //                 updateQueueInfo();
+        //             } else {
+        //                 // Jika Gagal Insert Database
+        //                 Swal.fire({
+        //                     icon: 'error',
+        //                     title: 'Oops...',
+        //                     text: response.message,
+        //                     confirmButtonColor: '#01757C'
+        //                 });
+        //             }
+        //         },
+        //         error: function() {
+        //             Swal.fire({
+        //                 icon: 'error',
+        //                 title: 'Koneksi Terputus',
+        //                 text: 'Terjadi kesalahan menghubungi server.',
+        //                 confirmButtonColor: '#01757C'
+        //             });
+        //         },
+        //         complete: function() {
+        //             btn.prop('disabled', false).html(originalText);
+        //         }
+        //     });
+        // }
+    </script>
+</body>
+</html>
+
