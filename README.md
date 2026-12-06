@@ -1,59 +1,59 @@
 # Antrean Photobooth
 
-Sistem antrean photobooth untuk acara Natal NHKBP Tj. Piayu. Tamu mengambil nomor dari HP sendiri, operator memanggil giliran dari satu panel, dan notifikasi dikirim lewat WhatsApp.
+A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests take a queue number from their own phone, an operator calls each turn from a single panel, and notifications are sent through WhatsApp. (*Antrean* is Indonesian for "queue".)
 
-![Halaman antrean di desktop](docs/screenshots/antrean-desktop.png)
+![Queue page on desktop](docs/screenshots/antrean-desktop.png)
 
-| Antrean di HP | Daftar | Nomor tersimpan |
+| Queue on mobile | Sign up | Saved ticket |
 |---|---|---|
-| ![Antrean di HP](docs/screenshots/antrean-mobile.png) | ![Form pendaftaran](docs/screenshots/daftar-mobile.png) | ![Tiket nomor antrean](docs/screenshots/tiket-mobile.png) |
+| ![Queue on mobile](docs/screenshots/antrean-mobile.png) | ![Sign-up form](docs/screenshots/daftar-mobile.png) | ![Queue number ticket](docs/screenshots/tiket-mobile.png) |
 
-![Panel operator](docs/screenshots/operator-desktop.png)
+![Operator panel](docs/screenshots/operator-desktop.png)
 
-Screenshot diambil dari mode demo dengan data contoh.
+Screenshots were taken in demo mode with sample data.
 
-## Fitur
+## Features
 
-**Tamu**
-- Nomor yang sedang dipanggil dan jumlah yang menunggu, diperbarui tiap 3 detik.
-- Daftar dengan nama, nomor WhatsApp, email (opsional), dan pilihan bayar tunai atau QRIS.
-- Nomor sendiri disimpan di perangkat, lengkap dengan sisa antrean sebelum giliran.
+**Guests**
+- The number currently being called and how many are waiting, refreshed every 3 seconds.
+- Sign up with a name, WhatsApp number, optional email, and a choice of cash or QRIS payment.
+- Their own number is saved on the device, along with how many people are ahead of them.
 
-**Operator** (`/Admins`, perlu login)
-- Panggil nomor berikutnya atau batalkan panggilan terakhir.
-- Daftar peserta beserta metode bayar dan status.
-- WhatsApp otomatis ke tamu yang dipanggil dan ke giliran setelahnya.
+**Operator** (`/Admins`, login required)
+- Call the next number or undo the last call.
+- A participant list with payment method and status.
+- Automatic WhatsApp messages to the guest being called and to the one after them.
 
-**Keamanan**
-- Query dan stored procedure berparameter.
-- Login cookie untuk panel operator, token antiforgery di semua POST, pembatasan laju untuk login dan pendaftaran.
-- Data peserta ditampilkan sebagai teks (tidak sebagai HTML), pesan error internal hanya masuk log.
-- Tidak ada kata sandi di repo.
+**Security**
+- Parameterized queries and stored procedures.
+- Cookie login for the operator panel, antiforgery tokens on every POST, and rate limiting on login and sign-up.
+- Participant data is rendered as text (not HTML), and internal error messages go to the log only.
+- No passwords in the repo.
 
 ## Tech stack
 
 - ASP.NET Core MVC (.NET 8), Razor Views
-- SQL Server lewat `Microsoft.Data.SqlClient` (ADO.NET)
-- HTML, CSS, dan JavaScript tanpa framework
-- Bot WhatsApp Node.js terpisah (tidak termasuk di repo ini)
-- Font [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) dan [Figtree](https://fonts.google.com/specimen/Figtree) (SIL OFL)
+- SQL Server through `Microsoft.Data.SqlClient` (ADO.NET)
+- Plain HTML, CSS and JavaScript, no framework
+- A separate Node.js WhatsApp bot (not included in this repo)
+- [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Figtree](https://fonts.google.com/specimen/Figtree) fonts (SIL OFL)
 
-## Menjalankan
+## Running the app
 
-Butuh [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
-### Mode demo (tanpa database)
+### Demo mode (no database)
 
 ```bash
 dotnet run --project Antrean_Photobooth --launch-profile demo
 ```
 
-Buka <http://localhost:5080>. Panel operator di `/Admins`, pengguna `operator`, kata sandi `demo-only`. Data hanya ada di memori. Mode ini hanya aktif di environment Development.
+Open <http://localhost:5080>. The operator panel is at `/Admins`, with user `operator` and password `demo-only`. Data lives in memory only. This mode is only available in the Development environment.
 
-### Dengan SQL Server
+### With SQL Server
 
-1. Jalankan [db/schema.sql](db/schema.sql) pada server baru.
-2. Buat `Antrean_Photobooth/appsettings.Development.json` (sudah masuk `.gitignore`):
+1. Run [db/schema.sql](db/schema.sql) on a new server.
+2. Create `Antrean_Photobooth/appsettings.Development.json` (already in `.gitignore`):
    ```json
    {
      "ConnectionStrings": {
@@ -62,52 +62,52 @@ Buka <http://localhost:5080>. Panel operator di `/Admins`, pengguna `operator`, 
      "Admin": { "Username": "...", "Password": "..." }
    }
    ```
-3. Jalankan:
+3. Run:
    ```bash
    dotnet run --project Antrean_Photobooth --launch-profile http
    ```
 
-Di produksi, isi nilai yang sama lewat environment variable (`ConnectionStrings__DefaultConnection`, `Admin__Username`, `Admin__Password`). Bila akun operator kosong, login ditolak.
+In production, set the same values through environment variables (`ConnectionStrings__DefaultConnection`, `Admin__Username`, `Admin__Password`). If the operator account is empty, login is rejected.
 
-## Konfigurasi
+## Configuration
 
-| Kunci | Isi |
+| Key | Purpose |
 |---|---|
-| `Booth:*` | Nama acara, panitia, harga, durasi sesi, gambar dan nama penerima QRIS, URL publik |
-| `WhatsApp:ApiUrl` | Endpoint bot; menerima POST `{ "nomor", "pesan" }`. Kosongkan untuk mematikan notifikasi |
-| `Admin:Username`, `Admin:Password` | Akun operator |
+| `Booth:*` | Event name, organizers, price, session length, QRIS image and recipient name, public URL |
+| `WhatsApp:ApiUrl` | Bot endpoint; accepts a POST of `{ "nomor", "pesan" }` (number, message). Leave empty to turn notifications off |
+| `Admin:Username`, `Admin:Password` | Operator account |
 
-## Skema database
+## Database schema
 
-Satu tabel, `TBL_Queue`:
+A single table, `TBL_Queue`:
 
-| Kolom | Tipe | Keterangan |
+| Column | Type | Notes |
 |---|---|---|
 | `ID` | int identity | Primary key |
-| `Queue` | int, unik | Nomor antrean |
-| `Name` | nvarchar(100) | Nama tamu |
-| `Email` | nvarchar(150) | Boleh kosong |
-| `No_Telp` | varchar(20) | Nomor WhatsApp |
-| `PaymentType` | varchar(10) | `Cash` atau `QRIS` |
-| `Status` | tinyint | 0 menunggu, 1 sedang foto, 2 selesai |
-| `Date` | datetime | Waktu daftar |
+| `Queue` | int, unique | Queue number |
+| `Name` | nvarchar(100) | Guest name |
+| `Email` | nvarchar(150) | Optional |
+| `No_Telp` | varchar(20) | WhatsApp number |
+| `PaymentType` | varchar(10) | `Cash` or `QRIS` |
+| `Status` | tinyint | 0 waiting, 1 in the booth, 2 done |
+| `Date` | datetime | Sign-up time |
 
-Procedure: `sp_InsertAntrian`, `sp_CallNext`, `sp_UndoCall`, `sp_GetQueueList`, `sp_GetAdminStats`.
+Procedures: `sp_InsertAntrian`, `sp_CallNext`, `sp_UndoCall`, `sp_GetQueueList`, `sp_GetAdminStats`.
 
-Skrip ini disusun ulang dari kode aplikasi, bukan diekspor dari database asli, dan belum diuji pada SQL Server.
+This script was reconstructed from the application code rather than exported from the original database, and has not been tested on SQL Server.
 
-## Struktur
+## Structure
 
 ```
 Antrean_Photobooth/
-  Controllers/   halaman tamu, panel operator, login
-  Data/          akses SQL Server dan data demo
-  Options/       kelas konfigurasi
-  Service/       pengirim WhatsApp
+  Controllers/   guest pages, operator panel, login
+  Data/          SQL Server access and demo data
+  Options/       configuration classes
+  Service/       WhatsApp sender
   Views/ wwwroot/
 db/schema.sql
 ```
 
-## Lisensi
+## License
 
-MIT, lihat [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
