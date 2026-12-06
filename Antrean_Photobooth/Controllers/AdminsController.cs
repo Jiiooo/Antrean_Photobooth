@@ -1,214 +1,102 @@
-﻿using Antrean_Photobooth.Function; // Pastikan namespace ini benar
+using Antrean_Photobooth.Data;
+using Antrean_Photobooth.Options;
 using Antrean_Photobooth.Service;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Extensions.Options;
 
 namespace Antrean_Photobooth.Controllers
 {
+    [Authorize]
+    [AutoValidateAntiforgeryToken]
     public class AdminsController : Controller
     {
-        private readonly DatabaseAccessLayer _db;
+        private readonly IQueueRepository _queue;
+        private readonly WhatsAppService _whatsApp;
+        private readonly BoothOptions _booth;
+        private readonly ILogger<AdminsController> _logger;
 
-        public AdminsController()
+        public AdminsController(IQueueRepository queue, WhatsAppService whatsApp,
+            IOptions<BoothOptions> booth, ILogger<AdminsController> logger)
         {
-            _db = new DatabaseAccessLayer();
+            _queue = queue;
+            _whatsApp = whatsApp;
+            _booth = booth.Value;
+            _logger = logger;
         }
 
-        // Halaman Utama Admin
-        public IActionResult Index()
-        {
-            return View();
-        }
+        public IActionResult Index() => View(_booth);
 
-        // --- API: Get Statistik untuk Dashboard ---
         [HttpGet]
-        public IActionResult GetDashboardStats()
+        public Task<IActionResult> GetDashboardStats() => Run(async () =>
         {
-            try
-            {
-                var stats = new { TotalDaftar = 0, SisaAntrian = 0, NomorSekarang = 0 };
+            var stats = await _queue.GetStatsAsync();
+            return Json(new { success = true, data = stats });
+        });
 
-                using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-                {
-                    conn.Open();
-                    using (SqlCommand cmd = new SqlCommand("sp_GetAdminStats", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        using (SqlDataReader reader = cmd.ExecuteReader())
-                        {
-                            if (reader.Read())
-                            {
-                                stats = new
-                                {
-                                    TotalDaftar = Convert.ToInt32(reader["TotalDaftar"]),
-                                    SisaAntrian = Convert.ToInt32(reader["SisaAntrian"]),
-                                    NomorSekarang = Convert.ToInt32(reader["NomorSekarang"])
-                                };
-                            }
-                        }
-                    }
-                }
-                return Json(new { success = true, data = stats });
-            }
-            catch (Exception ex)
+        [HttpGet]
+        public Task<IActionResult> GetAntrianList() => Run(async () =>
+        {
+            var list = await _queue.GetListAsync();
+            return Json(new
             {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-        // --- API: Panggil Antrian Selanjutnya (VERSI UPDATE STORED PROC) ---
+                success = true,
+                data = list.Select(e => new
+                {
+                    nomor = e.Number,
+                    nama = e.Name,
+                    noHp = e.Phone,
+                    status = (int)e.Status,
+                    jam = e.CreatedAt.ToString("HH:mm"),
+                    paymentType = e.PaymentType
+                })
+            });
+        });
+
         [HttpPost]
-        public IActionResult PanggilSelanjutnya()
+        public Task<IActionResult> PanggilSelanjutnya() => Run(async () =>
         {
-            try
-            {
-                using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-                {
-                    conn.Open();
-                    using (SqlCommand cmd = new SqlCommand("sp_CallNext", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
+            var result = await _queue.CallNextAsync();
+            if (result is null)
+                return Json(new { success = false, message = "Tidak ada yang menunggu." });
 
-                        using (SqlDataReader reader = cmd.ExecuteReader())
-                        {
-                            if (reader.Read() && reader["Call_Queue"] != DBNull.Value)
-                            {
-                                // 1. AMBIL DATA UTAMA (YANG DIPANGGIL)
-                                int callQueue = Convert.ToInt32(reader["Call_Queue"]);
-                                string callName = reader["Call_Name"].ToString();
-                                string callTelp = reader["Call_Telp"].ToString();
+            var (called, next) = result;
+            _whatsApp.Queue(called.Phone,
+                $"Halo *{called.Name}*! 📸\n\nGiliranmu sudah tiba! Nomor Antrian: *{called.Number}*.\n" +
+                "Silakan masuk ke area Photo Booth sekarang ya. Tim kami sudah menunggu.\n\n" +
+                $"Hormat kami,\n*{_booth.Organizer}*");
 
-                                // A. KIRIM WA PANGGILAN
-                                Task.Run(async () =>
-                                {
-                                    string pesanPanggil =
-                                        $"Halo *{callName}*! 📸\n\n" +
-                                        $"Giliranmu sudah tiba! Nomor Antrian: *{callQueue}*.\n" +
-                                        $"Silakan masuk ke area Photo Booth sekarang ya. Tim kami sudah menunggu.\n\n" +
-                                        $"Hormat kami,\n" +
-                                        $"*Panitia Dokumentasi NHKBP Tj. Piayu*";
+            if (next != null)
+                _whatsApp.Queue(next.Phone,
+                    $"Hi *{next.Name}*! 👋\n\nSiap-siap ya! Antrianmu No. *{next.Number}* adalah giliran berikutnya.\n" +
+                    "Mohon mendekat ke area Photo Booth agar tidak terlewat.\n\n" +
+                    $"Hormat kami,\n*{_booth.Organizer}*");
 
-                                    await WhatsAppService.KirimPesan(callTelp, pesanPanggil);
-                                });
+            return Json(new { success = true, message = $"Memanggil nomor {called.Number}, {called.Name}." });
+        });
 
-                                string infoWA = $"Panggil: {callName}";
-
-                                // 2. AMBIL DATA REMINDER (JIKA ADA)
-                                if (reader["Prep_Queue"] != DBNull.Value)
-                                {
-                                    int prepQueue = Convert.ToInt32(reader["Prep_Queue"]);
-                                    string prepName = reader["Prep_Name"].ToString();
-                                    string prepTelp = reader["Prep_Telp"].ToString();
-
-                                    // B. KIRIM WA PERSIAPAN
-                                    Task.Run(async () =>
-                                    {
-                                        string pesanSiap =
-                                            $"Hi *{prepName}*! 👋\n\n" +
-                                            $"Siap-siap ya! Antrianmu No. *{prepQueue}* adalah giliran berikutnya.\n" +
-                                            $"Mohon mendekat ke area Photo Booth agar tidak terlewat.\n\n" +
-                                            $"Hormat kami,\n" +
-                                            $"*Panitia Dokumentasi NHKBP Tj. Piayu*";
-
-                                        await WhatsAppService.KirimPesan(prepTelp, pesanSiap);
-                                    });
-
-                                    infoWA += $" | Siap: {prepName}";
-                                }
-
-                                return Json(new { success = true, message = $"Memanggil No. {callQueue}", calledNumber = callQueue, debug_wa = infoWA });
-                            }
-                            else
-                            {
-                                return Json(new { success = false, message = "Antrian Habis! Tidak ada yang menunggu." });
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = "Error: " + ex.Message });
-            }
-        }
-
-        // --- API: Batalkan Panggilan Terakhir (Undo) ---
         [HttpPost]
-        public IActionResult UndoPanggilan()
+        public Task<IActionResult> UndoPanggilan() => Run(async () =>
         {
-            int currentNumber = 0;
+            var current = await _queue.UndoCallAsync();
+            var message = current > 0
+                ? $"Panggilan dibatalkan. Kembali ke nomor {current}."
+                : "Panggilan dibatalkan. Belum ada nomor aktif.";
+            return Json(new { success = true, message });
+        });
+
+        // Detail error hanya masuk log, tidak dikirim ke browser.
+        private async Task<IActionResult> Run(Func<Task<IActionResult>> action)
+        {
             try
             {
-                using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-                {
-                    conn.Open();
-                    using (SqlCommand cmd = new SqlCommand("sp_UndoCall", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-
-                        var result = cmd.ExecuteScalar();
-                        if (result != null)
-                        {
-                            currentNumber = Convert.ToInt32(result);
-                        }
-                    }
-                }
-                return Json(new { success = true, message = "Panggilan Dibatalkan. Kembali ke No: " + currentNumber });
+                return await action();
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = ex.Message });
+                _logger.LogError(ex, "Operasi antrean gagal");
+                return Json(new { success = false, message = "Database tidak bisa diakses. Cek koneksi lalu coba lagi." });
             }
         }
-
-
-        // --- API: Ambil Daftar Tabel Antrian ---
-        [HttpGet]
-        [HttpGet]
-        public IActionResult GetAntrianList()
-        {
-            var listAntrian = new List<object>();
-            try
-            {
-                using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-                {
-                    conn.Open();
-                    using (SqlCommand cmd = new SqlCommand("sp_GetQueueList", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        using (SqlDataReader reader = cmd.ExecuteReader())
-                        {
-                            while (reader.Read())
-                            {
-                                // Cek apakah kolom PaymentType NULL (untuk data lama)
-                                string bayar = reader["PaymentType"] != DBNull.Value
-                                               ? reader["PaymentType"].ToString()
-                                               : "-";
-
-                                listAntrian.Add(new
-                                {
-                                    id = reader["ID"],
-                                    nama = reader["Name"],
-                                    noHp = reader["No_Telp"],
-                                    nomor = reader["Queue"],
-                                    status = Convert.ToInt32(reader["Status"]),
-                                    jam = Convert.ToDateTime(reader["Date"]).ToString("HH:mm"),
-
-                                    // TAMBAHKAN INI:
-                                    paymentType = bayar
-                                });
-                            }
-                        }
-                    }
-                }
-                return Json(new { success = true, data = listAntrian });
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
-
     }
 }
