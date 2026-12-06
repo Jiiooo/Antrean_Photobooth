@@ -1,173 +1,114 @@
-﻿using Antrean_Photobooth.Function;
+using System.Diagnostics;
+using System.Net.Mail;
+using System.Text.RegularExpressions;
+using Antrean_Photobooth.Data;
+using Antrean_Photobooth.Models;
+using Antrean_Photobooth.Options;
 using Antrean_Photobooth.Service;
 using Microsoft.AspNetCore.Mvc;
-using System.Data;
-using System.Text.RegularExpressions;
-using System.Data.SqlClient; // Gunakan Microsoft.Data.SqlClient jika Anda pakai .NET Core terbaru
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Antrean_Photobooth.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly DatabaseAccessLayer _db;
+        private static readonly Regex PhonePattern = new(@"^[0-9]{8,15}$", RegexOptions.Compiled);
+
+        private readonly IQueueRepository _queue;
+        private readonly WhatsAppService _whatsApp;
+        private readonly BoothOptions _booth;
         private readonly ILogger<HomeController> _logger;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(IQueueRepository queue, WhatsAppService whatsApp,
+            IOptions<BoothOptions> booth, ILogger<HomeController> logger)
         {
+            _queue = queue;
+            _whatsApp = whatsApp;
+            _booth = booth.Value;
             _logger = logger;
-            _db = new DatabaseAccessLayer(); // Instansiasi sesuai kode Anda
         }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
+        public IActionResult Index() => View(_booth);
 
-        // --- 1. GET: MENDAPATKAN STATUS ANTRIAN (REALTIME) ---
-        // Dipanggil oleh AJAX setiap 3 detik
+        /// <summary>Dipanggil berkala oleh halaman antrean.</summary>
         [HttpGet]
-        public IActionResult GetQueueStatus()
+        public async Task<IActionResult> GetQueueStatus()
         {
-            int currentServed = 0;
-            int sisaMenunggu = 0;
-
-            using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-            {
-                conn.Open();
-
-                // 1. Ambil Nomor Terakhir Dipanggil (Status=1)
-                // HAPUS filter CAST(Date...
-                string queryServed = "SELECT TOP 1 Queue FROM TBL_Queue WHERE Status = 1 ORDER BY ID DESC";
-                using (SqlCommand cmd = new SqlCommand(queryServed, conn))
-                {
-                    var res = cmd.ExecuteScalar();
-                    if (res != null) currentServed = Convert.ToInt32(res);
-                }
-
-                // 2. Hitung Sisa Antrian (Status=0)
-                // HAPUS filter CAST(Date...
-                string queryWait = "SELECT COUNT(*) FROM TBL_Queue WHERE Status = 0";
-                using (SqlCommand cmd = new SqlCommand(queryWait, conn))
-                {
-                    var res = cmd.ExecuteScalar();
-                    if (res != null) sisaMenunggu = Convert.ToInt32(res);
-                }
-            }
-
-            var data = new
-            {
-                currentNumber = currentServed,
-                totalWaiting = sisaMenunggu,
-                isActive = currentServed > 0
-            };
-
-            return Json(data);
-        }
-
-        // --- 2. POST: MENDAFTAR ANTRIAN BARU ---
-        // Dipanggil saat tombol "Daftar" di modal diklik
-        [HttpPost]
-        public async Task<IActionResult> DaftarBaru(string nama, string email, string noTelp, string paymentType) // Tambahkan parameter paymentType
-        {
-            // --- 1. VALIDASI INPUT ---
-            if (string.IsNullOrEmpty(noTelp) || !Regex.IsMatch(noTelp, @"^\d+$"))
-            {
-                return Json(new { success = false, message = "Nomor Telepon tidak valid. Harap masukkan hanya angka." });
-            }
-
-            if (noTelp.Length < 8 || noTelp.Length > 20)
-            {
-                return Json(new { success = false, message = "Nomor Telepon terlalu pendek atau panjang." });
-            }
-
-            // Default payment type jika null (misalnya dari request lama)
-            string actualPaymentType = string.IsNullOrEmpty(paymentType) ? "Cash" : paymentType;
-
-            int newQueueNumber = 0;
-            string waStatus = "";
-
             try
             {
-                // --- 2. SIMPAN KE DATABASE ---
-                using (SqlConnection conn = new SqlConnection(_db.ConnectionString))
-                {
-                    conn.Open();
-                    using (SqlCommand cmd = new SqlCommand("sp_InsertAntrian", conn))
-                    {
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.AddWithValue("@Name", nama);
-                        cmd.Parameters.AddWithValue("@Email", email ?? (object)DBNull.Value);
-                        cmd.Parameters.AddWithValue("@No_Telp", noTelp);
-                        cmd.Parameters.AddWithValue("@PaymentType", actualPaymentType); // Tambahkan parameter PaymentType
-
-                        var result = cmd.ExecuteScalar();
-                        if (result != null) newQueueNumber = Convert.ToInt32(result);
-                    }
-                }
-
-                // --- 3. KIRIM WHATSAPP (HUMANIZED STRATEGY) ---
-                if (newQueueNumber > 0)
-                {
-                    // ... (Kode pengiriman WA sama seperti sebelumnya) ...
-                    // A. VARIASI SAPAAN (Agar awal pesan tidak selalu sama)
-                    string[] sapaanList = { "Halo", "Hai", "Syalom", "Hi", "Selamat Datang" };
-                    string sapaan = sapaanList[new Random().Next(sapaanList.Length)];
-
-                    // B. VARIASI EMOJI (Agar visual pesan beda-beda dikit)
-                    string[] emojiList = { "👋", "🙏", "✨", "📸", "😊" };
-                    string emoji = emojiList[new Random().Next(emojiList.Length)];
-
-                    // C. KODE UNIK (Agar MD5 Hash pesan selalu 100% unik)
-                    string refCode = DateTime.Now.ToString("HHmmss-fff");
-
-                    // D. SUSUN PESAN
-                    string pesanWA =
-                        $"{sapaan} *{nama}*! {emoji}\n\n" +
-                        $"Pendaftaran *Photo Booth Natal NHKBP Tj. Piayu* berhasil masuk.\n\n" +
-                        $"🎟️ Nomor Antrian:\n" +
-                        $"*_{newQueueNumber}_*\n\n" +
-                        $"Jenis Pembayaran: *{actualPaymentType}*\n\n" + // Tambahkan info pembayaran di WA
-                        $"Mohon menunggu di sekitar area. Kami akan memanggil nomor ini segera.\n\n" +
-
-                        // --- TAMBAHAN LINK MONITORING ---
-                        $"📱 Pantau antrian realtime di:\n" +
-                        $"https://photobooth.nhkbptjpiayu.web.id\n\n" +
-                        // --------------------------------
-
-                        $"--------------------------------\n" +
-                        $"*PENTING:*\n" +
-                        $"Agar nomor ini tidak hilang, silakan balas pesan ini dengan ketik: *\"OK\"*\n\n" +
-                        $"_RefID: {refCode}_\n\n" +
-                        $"Hormat kami,\n" +
-                        $"*Panitia Dokumentasi NHKBP Tj. Piayu*";
-
-                    // E. SIMULASI DELAY MANUSIA (Jeda 2-5 detik sebelum kirim)
-                    Task.Run(async () =>
-                    {
-                        await Task.Delay(new Random().Next(1000, 3000));
-                        await WhatsAppService.KirimPesan(noTelp, pesanWA);
-                    });
-
-                    waStatus = "SUKSES";
-                }
-
-                // --- 4. RETURN RESPON ---
-                if (waStatus == "SUKSES")
-                {
-                    return Json(new { success = true, message = "Berhasil Mendaftar", yourNumber = newQueueNumber });
-                }
-                else
-                {
-                    return Json(new { success = true, message = "Daftar Berhasil (WA Pending)", yourNumber = newQueueNumber });
-                }
+                var status = await _queue.GetStatusAsync();
+                return Json(new { success = true, currentNumber = status.CurrentNumber, totalWaiting = status.TotalWaiting });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Terjadi kesalahan server: " + ex.Message });
+                _logger.LogError(ex, "Gagal membaca status antrean");
+                return StatusCode(500, new { success = false });
             }
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("register")]
+        public async Task<IActionResult> DaftarBaru(string nama, string email, string noTelp, string paymentType)
+        {
+            nama = nama?.Trim() ?? "";
+            email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+            noTelp = noTelp?.Trim() ?? "";
 
+            if (nama.Length is 0 or > 100)
+                return Fail("Isi nama lengkap (maksimal 100 karakter).");
+            if (!PhonePattern.IsMatch(noTelp))
+                return Fail("Nomor WhatsApp harus 8 sampai 15 digit angka.");
+            if (email != null && (email.Length > 150 || !MailAddress.TryCreate(email, out _)))
+                return Fail("Format email belum benar.");
 
+            // Hanya dua metode yang dikenal; nilai lain dianggap tunai.
+            var payment = paymentType == "QRIS" ? "QRIS" : "Cash";
+
+            try
+            {
+                var number = await _queue.RegisterAsync(nama, email, noTelp, payment);
+                if (number <= 0) return Fail("Pendaftaran gagal disimpan. Coba lagi.");
+
+                // Jeda acak kecil agar pengiriman tidak terlihat seperti blast.
+                _whatsApp.Queue(noTelp, RegistrationMessage(nama, number, payment),
+                    TimeSpan.FromMilliseconds(Random.Shared.Next(1000, 3000)));
+
+                return Json(new { success = true, yourNumber = number, whatsApp = _whatsApp.Enabled });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Gagal mendaftarkan antrean");
+                return Fail("Server sedang bermasalah. Coba lagi atau hubungi panitia.");
+            }
+        }
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult Error() =>
+            View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+
+        private JsonResult Fail(string message) => Json(new { success = false, message });
+
+        private string RegistrationMessage(string name, int number, string payment)
+        {
+            string[] greetings = { "Halo", "Hai", "Syalom", "Hi", "Selamat Datang" };
+            string[] emojis = { "👋", "🙏", "✨", "📸", "😊" };
+            var link = string.IsNullOrWhiteSpace(_booth.PublicUrl)
+                ? ""
+                : $"📱 Pantau antrian realtime di:\n{_booth.PublicUrl}\n\n";
+
+            return
+                $"{greetings[Random.Shared.Next(greetings.Length)]} *{name}*! {emojis[Random.Shared.Next(emojis.Length)]}\n\n" +
+                $"Pendaftaran *{_booth.EventName}* berhasil masuk.\n\n" +
+                $"🎟️ Nomor Antrian:\n*_{number}_*\n\n" +
+                $"Jenis Pembayaran: *{payment}*\n\n" +
+                "Mohon menunggu di sekitar area. Kami akan memanggil nomor ini segera.\n\n" +
+                link +
+                "--------------------------------\n" +
+                "*PENTING:*\nAgar nomor ini tidak hilang, silakan balas pesan ini dengan ketik: *\"OK\"*\n\n" +
+                $"_RefID: {DateTime.Now:HHmmss-fff}_\n\n" +
+                $"Hormat kami,\n*{_booth.Organizer}*";
+        }
     }
 }

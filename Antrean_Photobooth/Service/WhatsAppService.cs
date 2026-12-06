@@ -1,58 +1,46 @@
-﻿using System;
-using System.Net.Http;
-using System.Text;
-using System.Text.Json; // Pastikan pakai ini untuk JSON
-using System.Threading.Tasks;
+using System.Net.Http.Json;
+using Antrean_Photobooth.Options;
+using Microsoft.Extensions.Options;
 
 namespace Antrean_Photobooth.Service
 {
+    /// <summary>Mengirim pesan lewat bot WhatsApp (Node.js) yang URL-nya diatur di konfigurasi.</summary>
     public class WhatsAppService
     {
-        // URL API Bot Node.js Lokal (VPS)
-        // Karena ASP.NET dan Node.js ada di mesin yang sama, kita pakai localhost:3000
-        private const string API_URL = "http://localhost:3000/kirim-pesan";
+        private readonly IHttpClientFactory _clients;
+        private readonly ILogger<WhatsAppService> _logger;
+        private readonly string _apiUrl;
 
-        public static async Task<string> KirimPesan(string noHp, string pesan)
+        public WhatsAppService(IHttpClientFactory clients, IOptions<WhatsAppOptions> options, ILogger<WhatsAppService> logger)
+        {
+            _clients = clients;
+            _logger = logger;
+            _apiUrl = options.Value.ApiUrl;
+        }
+
+        public bool Enabled => !string.IsNullOrWhiteSpace(_apiUrl);
+
+        /// <summary>Kirim di belakang layar supaya respons web tidak menunggu bot.</summary>
+        public void Queue(string phone, string message, TimeSpan delay = default)
+        {
+            if (!Enabled) return;
+            _ = Task.Run(() => SendAsync(phone, message, delay));
+        }
+
+        private async Task SendAsync(string phone, string message, TimeSpan delay)
         {
             try
             {
-                using (var client = new HttpClient())
-                {
-                    // 1. Siapkan Data (Payload) sesuai format yang diminta index.js
-                    var payload = new
-                    {
-                        nomor = noHp,
-                        pesan = pesan
-                    };
-
-                    // 2. Ubah ke JSON String
-                    string jsonString = JsonSerializer.Serialize(payload);
-
-                    // 3. Buat Content untuk dikirim
-                    var content = new StringContent(jsonString, Encoding.UTF8, "application/json");
-
-                    // 4. Kirim ke Node.js (POST)
-                    var response = await client.PostAsync(API_URL, content);
-
-                    // 5. Baca Hasilnya
-                    string responseString = await response.Content.ReadAsStringAsync();
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        // Sukses (Node.js membalas 200 OK)
-                        return "SUKSES";
-                    }
-                    else
-                    {
-                        // Gagal (Misal Node.js mati atau error)
-                        return "GAGAL: " + response.StatusCode + " - " + responseString;
-                    }
-                }
+                if (delay > TimeSpan.Zero) await Task.Delay(delay);
+                using var client = _clients.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(15);
+                using var response = await client.PostAsJsonAsync(_apiUrl, new { nomor = phone, pesan = message });
+                if (!response.IsSuccessStatusCode)
+                    _logger.LogWarning("Bot WhatsApp menolak pesan: {Status}", response.StatusCode);
             }
             catch (Exception ex)
             {
-                // Error Koneksi (Misal lupa menyalakan 'node index.js')
-                return "ERROR KONEKSI: Pastikan bot Node.js sudah jalan! Detail: " + ex.Message;
+                _logger.LogWarning(ex, "Bot WhatsApp tidak bisa dihubungi");
             }
         }
     }
