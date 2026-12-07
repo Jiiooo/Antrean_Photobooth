@@ -152,3 +152,7 @@ tr.done td { color: #5d6f6c; }
 code { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Mode demo publik */
+.demo-banner { position: sticky; top: 0; z-index: 100; padding: .5rem 1rem; background: #f5c542; color: #1a1a1a; font-weight: 600; text-align: center; font-size: .9rem; }
+.demo-creds { margin-top: 1rem; padding: .75rem; border: 1px dashed currentColor; border-radius: 8px; }

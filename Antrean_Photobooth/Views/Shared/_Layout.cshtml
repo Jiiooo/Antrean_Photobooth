@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -9,6 +10,10 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@ViewData["Page"]">
+    @if (Config.GetValue<bool>("Demo:Enabled"))
+    {
+        <div class="demo-banner" role="status">Demo — data is fake and resets on restart · Data palsu, hilang saat server restart</div>
+    }
     @RenderBody()
     @await RenderSectionAsync("Scripts", required: false)
 </body>

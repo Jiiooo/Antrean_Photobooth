@@ -1,4 +1,6 @@
 @model BoothOptions
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject Microsoft.Extensions.Options.IOptions<AdminOptions> Admin
 @{
     ViewData["Title"] = "Masuk operator";
     ViewData["Page"] = "page-plain";
@@ -6,6 +8,10 @@
 <main class="sheet">
     <h1>Masuk operator</h1>
     <p>@Model.EventName</p>
+    @if (Config.GetValue<bool>("Demo:Enabled") && !string.IsNullOrEmpty(Admin.Value.Username))
+    {
+        <p class="demo-creds">Akun demo (khusus demo): <strong>@Admin.Value.Username</strong> / <strong>@Admin.Value.Password</strong></p>
+    }
     <form method="post" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">
         <label for="username">Nama pengguna</label>
         <input id="username" name="username" autocomplete="username" required />

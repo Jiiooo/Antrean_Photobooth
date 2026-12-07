@@ -4,12 +4,16 @@ namespace Antrean_Photobooth.Data
 {
     /// <summary>
     /// Antrean contoh di memori untuk mencoba aplikasi tanpa SQL Server.
-    /// Hanya dipakai di environment Development dengan Demo:Enabled = true.
+    /// Hanya dipakai bila Demo:Enabled = true. Ukurannya dibatasi agar demo publik
+    /// tidak bisa membuat memori terus membengkak.
     /// </summary>
     public class DemoQueueRepository : IQueueRepository
     {
+        public const int MaxEntries = 500;
+
         private readonly object _lock = new();
         private readonly List<QueueEntry> _entries = new();
+        private int _nextNumber = 1;
 
         public DemoQueueRepository()
         {
@@ -19,7 +23,7 @@ namespace Antrean_Photobooth.Data
             for (var i = 0; i < names.Length; i++)
             {
                 var state = i < 3 ? QueueState.Done : i == 3 ? QueueState.Active : QueueState.Waiting;
-                _entries.Add(new QueueEntry(i + 1, i + 1, names[i], $"08000000{i + 1:00}",
+                _entries.Add(new QueueEntry(_nextNumber, _nextNumber++, names[i], $"08000000{i + 1:00}",
                     i % 3 == 0 ? "QRIS" : "Cash", state, start.AddMinutes(i * 4)));
             }
         }
@@ -32,7 +36,15 @@ namespace Antrean_Photobooth.Data
 
         public Task<int> RegisterAsync(string name, string email, string phone, string paymentType) => Locked(() =>
         {
-            var number = _entries.Count + 1;
+            if (_entries.Count >= MaxEntries)
+            {
+                // Buang entri selesai yang paling lama; bila tidak ada, yang menunggu paling lama.
+                var drop = _entries.FindIndex(e => e.Status == QueueState.Done);
+                if (drop < 0) drop = _entries.FindIndex(e => e.Status == QueueState.Waiting);
+                _entries.RemoveAt(drop < 0 ? 0 : drop);
+            }
+
+            var number = _nextNumber++;
             _entries.Add(new QueueEntry(number, number, name, phone, paymentType, QueueState.Waiting, DateTime.Now));
             return number;
         });

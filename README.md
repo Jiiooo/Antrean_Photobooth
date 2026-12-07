@@ -15,6 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/Jiiooo/Antrean_Photobooth?logo=github)](https://github.com/Jiiooo/Antrean_Photobooth/commits/main)
 
+[**🌐 Live demo**](#-live-demo) &nbsp;·&nbsp;
 [**🎬 Demo GIF**](#-demo) &nbsp;·&nbsp;
 [**🖼️ Screenshots**](#-screenshots) &nbsp;·&nbsp;
 [**🚀 Getting started**](#-getting-started) &nbsp;·&nbsp;
@@ -31,6 +32,7 @@
 ## 📑 Table of contents
 
 - [About](#-about)
+- [Live demo](#-live-demo)
 - [Demo](#-demo)
 - [Screenshots](#-screenshots)
 - [Features](#-features)
@@ -38,6 +40,7 @@
 - [Tech stack](#-tech-stack)
 - [Getting started](#-getting-started)
 - [Configuration](#-configuration)
+- [Deploy your own](#-deploy-your-own)
 - [Database schema](#-database-schema)
 - [Project structure](#-project-structure)
 - [Roadmap and known limitations](#-roadmap-and-known-limitations)
@@ -51,6 +54,20 @@ A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests
 
 > [!NOTE]
 > You do not need SQL Server to try it. **Demo mode** runs the whole app with sample data held in memory. See [Getting started](#-getting-started).
+
+## 🌐 Live demo
+
+**<https://antrean-photobooth.onrender.com>** · operator panel at [`/Admins`](https://antrean-photobooth.onrender.com/Admins)
+
+| Operator login (demo only) | |
+|---|---|
+| Username | `operator` |
+| Password | `demo-only` |
+
+> [!NOTE]
+> This is a **public demo with fake data**. The queue lives in memory, resets on every restart and holds at most 500 entries. WhatsApp notifications are turned off. The `demo-only` password exists only for this demo (it is set as a Render environment variable) and is never used anywhere real.
+>
+> It runs on Render's free plan, which sleeps after 15 minutes without traffic, so the first visit can take **30–60 seconds** to wake up.
 
 ## 🎬 Demo
 
@@ -133,7 +150,7 @@ flowchart LR
     H --> R{{IQueueRepository}}
     A --> R
     R -->|normal mode| SQL[("SQL Server<br/>TBL_Queue + stored procedures")]
-    R -->|"demo mode<br/>(Development only)"| DEMO[("In-memory<br/>sample data")]
+    R -->|"demo mode<br/>(Demo:Enabled)"| DEMO[("In-memory<br/>sample data")]
     A --> WA[WhatsAppService]
     H --> WA
     WA -->|"POST nomor, pesan"| BOT["Node.js WhatsApp bot<br/>(separate, not in this repo)"]
@@ -189,7 +206,7 @@ dotnet run --project Antrean_Photobooth --launch-profile demo
 Open <http://localhost:5080>. The operator panel is at `/Admins`, with user `operator` and password `demo-only`. Data lives in memory only.
 
 > [!WARNING]
-> Demo mode is only available in the `Development` environment, and the `demo-only` password belongs to the sample profile. Never reuse it anywhere else.
+> Demo mode must be turned on explicitly with `Demo:Enabled=true`. It then shows a banner on every page, and the `demo-only` password belongs to demo setups only. Never reuse it anywhere else.
 
 </details>
 
@@ -243,7 +260,24 @@ Names only; set values in `appsettings.Development.json` or environment variable
 | `Admin:Username`, `Admin:Password` | Operator account |
 | `WhatsApp:ApiUrl` | Bot endpoint; accepts a POST of `{ "nomor", "pesan" }` (number, message). Empty turns notifications off |
 | `Booth:*` | Event name, organizer, price, session length, QRIS image and recipient name, public URL |
-| `Demo:Enabled` | Use in-memory sample data (Development environment only) |
+| `Demo:Enabled` | Use in-memory sample data instead of SQL Server. Explicit opt-in; logs a warning at startup, shows a banner on every page and the operator credentials on the login page |
+| `PORT` | If set, listen on `http://0.0.0.0:$PORT` (set to `8080` in the Docker image) |
+
+## ☁️ Deploy your own
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Jiiooo/Antrean_Photobooth)
+
+The button reads [`render.yaml`](render.yaml) and creates one free Docker web service from the [`Dockerfile`](Dockerfile), running in `Production` with demo mode on. Render asks for the values marked *dashboard* below.
+
+| Env var | Value | Notes |
+|---|---|---|
+| `Demo__Enabled` | `true` | In-memory queue, no SQL Server needed |
+| `Admin__Username` | `operator` | Operator login name |
+| `Admin__Password` | *dashboard* | Pick your own; the public demo uses `demo-only` |
+| `WhatsApp__ApiUrl` | *(empty)* | Notifications off. Demo mode always forces this off |
+| `Booth__PublicUrl` | *dashboard* | Your `onrender.com` URL, can be left empty |
+
+The container listens on port 8080 behind Render's proxy (it trusts `X-Forwarded-For`/`X-Forwarded-Proto`) and Render health-checks `/healthz`. To run against a real database instead, set `Demo__Enabled=false` and `ConnectionStrings__DefaultConnection`.
 
 ## 🗃️ Database schema
 
@@ -283,6 +317,8 @@ Antrean_Photobooth/
 ├── Views/         # Razor views
 └── wwwroot/       # CSS, JS, fonts, images
 db/schema.sql      # TBL_Queue and stored procedures
+Dockerfile         # Multi-stage image for Render or any container host
+render.yaml        # Render Blueprint for the public demo
 docs/
 ├── demo.gif       # Animated demo used in this README
 └── screenshots/   # Images used in this README
@@ -302,7 +338,7 @@ docs/
 - [ ] Test `db/schema.sql` against a real SQL Server (it was reconstructed from code)
 - [ ] Include the WhatsApp bot in this repo (it is a separate Node.js service today)
 - [ ] Automated tests (none yet)
-- [ ] A hosted demo (none yet)
+- [x] A hosted demo on Render (free plan)
 
 <p align="right"><a href="#top">↑ back to top</a></p>
 
@@ -323,9 +359,9 @@ Login is limited to 8 attempts per minute and sign-up to 30 per minute for each 
 </details>
 
 <details>
-<summary>The demo profile does nothing outside development.</summary>
+<summary>How do I turn demo mode on outside development?</summary>
 
-Demo mode is only allowed when `ASPNETCORE_ENVIRONMENT` is `Development`. The `demo` launch profile sets it.
+Set `Demo__Enabled=true` in any environment (the Docker image and Render demo run in `Production`). It is never on by default, and when it is on the app logs a warning and every page shows a demo banner.
 
 </details>
 

@@ -1,0 +1,20 @@
+# Render Blueprint: public demo (in-memory queue, no SQL Server).
+services:
+  - type: web
+    name: antrean-photobooth
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: Demo__Enabled
+        value: "true"
+      - key: Admin__Username
+        value: operator
+      - key: Admin__Password
+        sync: false # set in the Render dashboard (public demo uses: demo-only)
+      - key: WhatsApp__ApiUrl
+        value: "" # empty = WhatsApp notifications disabled
+      - key: Booth__PublicUrl
+        sync: false # fill in later with the public URL
