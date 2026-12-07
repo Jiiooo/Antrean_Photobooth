@@ -1,56 +1,200 @@
+<a id="top"></a>
+
+<div align="center">
+
+<img src="Antrean_Photobooth/wwwroot/images/logo/nhkbp.png" alt="NHKBP Tj. Piayu logo" width="90">
+
 # Antrean Photobooth
 
-A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests take a queue number from their own phone, an operator calls each turn from a single panel, and notifications are sent through WhatsApp. (*Antrean* is Indonesian for "queue".)
+**A phone-friendly queue system for a photobooth: guests take a number, the operator calls each turn, WhatsApp does the pinging.**
 
-![Queue page on desktop](docs/screenshots/antrean-desktop.png)
+![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white)
+![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4?logo=dotnet&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
+![Demo mode](https://img.shields.io/badge/demo%20mode-no%20database-brightgreen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/Jiiooo/Antrean_Photobooth?logo=github)](https://github.com/Jiiooo/Antrean_Photobooth/commits/main)
 
-| Queue on mobile | Sign up | Saved ticket |
-|---|---|---|
-| ![Queue on mobile](docs/screenshots/antrean-mobile.png) | ![Sign-up form](docs/screenshots/daftar-mobile.png) | ![Queue number ticket](docs/screenshots/tiket-mobile.png) |
+[**🎬 Demo GIF**](#-demo) &nbsp;·&nbsp;
+[**🖼️ Screenshots**](#-screenshots) &nbsp;·&nbsp;
+[**🚀 Getting started**](#-getting-started) &nbsp;·&nbsp;
+[**🐞 Report a bug**](https://github.com/Jiiooo/Antrean_Photobooth/issues/new)
 
-![Operator panel](docs/screenshots/operator-desktop.png)
+<br>
 
-Screenshots were taken in demo mode with sample data.
+<img src="docs/demo.gif" alt="Demo: a guest takes a queue number, then the operator logs in, calls the next number twice and undoes the last call" width="720">
 
-## Features
+<sub>Guest signs up and gets a ticket → operator logs in → calls next → undoes a call (recorded in demo mode).</sub>
 
-**Guests**
+</div>
+
+## 📑 Table of contents
+
+- [About](#-about)
+- [Demo](#-demo)
+- [Screenshots](#-screenshots)
+- [Features](#-features)
+- [How it works](#-how-it-works)
+- [Tech stack](#-tech-stack)
+- [Getting started](#-getting-started)
+- [Configuration](#-configuration)
+- [Database schema](#-database-schema)
+- [Project structure](#-project-structure)
+- [Roadmap and known limitations](#-roadmap-and-known-limitations)
+- [FAQ and troubleshooting](#-faq-and-troubleshooting)
+- [Credits](#-credits)
+- [License](#-license)
+
+## ✨ About
+
+A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests take a queue number from their own phone, an operator calls each turn from a single panel, and notifications are sent through WhatsApp. (*Antrean* is Indonesian for "queue".) The interface is in Indonesian; this README is in English.
+
+> [!NOTE]
+> You do not need SQL Server to try it. **Demo mode** runs the whole app with sample data held in memory. See [Getting started](#-getting-started).
+
+## 🎬 Demo
+
+<div align="center">
+<img src="docs/demo.gif" alt="Animated demo of the guest queue page and the operator panel" width="720">
+</div>
+
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## 🖼️ Screenshots
+
+*Taken in demo mode with sample data.*
+
+| Queue (desktop) | Operator panel (desktop) |
+|:---:|:---:|
+| ![Queue page on desktop](docs/screenshots/antrean-desktop.png) | ![Operator panel](docs/screenshots/operator-desktop.png) |
+
+| Queue (mobile) | Sign up (mobile) | Saved ticket (mobile) | Operator (mobile) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/antrean-mobile.png" alt="Queue on mobile" width="150"> | <img src="docs/screenshots/daftar-mobile.png" alt="Sign-up form" width="150"> | <img src="docs/screenshots/tiket-mobile.png" alt="Queue number ticket" width="150"> | <img src="docs/screenshots/operator-mobile.png" alt="Operator panel on mobile" width="150"> |
+
+<details>
+<summary>Operator login</summary>
+
+![Operator login](docs/screenshots/login.png)
+
+</details>
+
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## 🧭 Features
+
+| | Feature |
+|:---:|---|
+| 📱 | **Guests** take a number from their own phone and see the live queue |
+| 🎛️ | **Operator** calls the next number or undoes the last call from one panel |
+| 💬 | **WhatsApp** messages to the guest being called and the one after |
+| 🔒 | **Security** basics: antiforgery, rate limiting, parameterized SQL |
+| 🧪 | **Demo mode** that needs no database |
+
+<details>
+<summary><b>📱 Guests</b></summary>
+
 - The number currently being called and how many are waiting, refreshed every 3 seconds.
 - Sign up with a name, WhatsApp number, optional email, and a choice of cash or QRIS payment.
-- Their own number is saved on the device, along with how many people are ahead of them.
+- Their own number is saved on the device, along with how many people are ahead of them. A "remove from this device" link clears it.
 
-**Operator** (`/Admins`, login required)
-- Call the next number or undo the last call.
-- A participant list with payment method and status.
-- Automatic WhatsApp messages to the guest being called and to the one after them.
+</details>
 
-**Security**
+<details>
+<summary><b>🎛️ Operator</b> (<code>/Admins</code>, login required)</summary>
+
+- Call the next number or undo the last call (with a confirmation dialog).
+- A participant list with payment method and status, refreshed every 5 seconds.
+- Automatic WhatsApp messages to the guest being called and to the one after them (when `WhatsApp:ApiUrl` is set).
+
+</details>
+
+<details>
+<summary><b>🔒 Security</b></summary>
+
 - Parameterized queries and stored procedures.
-- Cookie login for the operator panel, antiforgery tokens on every POST, and rate limiting on login and sign-up.
+- Cookie login for the operator panel (12-hour expiry, `SameSite=Strict`), antiforgery tokens on every POST, and rate limiting: 8 login attempts and 30 sign-ups per minute per IP. The sign-up limit is deliberately loose because many guests share the venue's Wi-Fi IP.
 - Participant data is rendered as text (not HTML), and internal error messages go to the log only.
-- No passwords in the repo.
+- No passwords in the repo. If the operator account is empty, login is rejected.
 
-## Tech stack
+</details>
 
-- ASP.NET Core MVC (.NET 8), Razor Views
-- SQL Server through `Microsoft.Data.SqlClient` (ADO.NET)
-- Plain HTML, CSS and JavaScript, no framework
-- A separate Node.js WhatsApp bot (not included in this repo)
-- [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Figtree](https://fonts.google.com/specimen/Figtree) fonts (SIL OFL)
+<p align="right"><a href="#top">↑ back to top</a></p>
 
-## Running the app
+## 🔀 How it works
 
-Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+### Architecture
 
-### Demo mode (no database)
+```mermaid
+flowchart LR
+    G([Guest phone]) -->|"poll every 3 s / sign up"| H[HomeController]
+    O([Operator]) -->|"login, call, undo"| A[AdminsController]
+    O --> AC[AccountController]
+    H --> R{{IQueueRepository}}
+    A --> R
+    R -->|normal mode| SQL[("SQL Server<br/>TBL_Queue + stored procedures")]
+    R -->|"demo mode<br/>(Development only)"| DEMO[("In-memory<br/>sample data")]
+    A --> WA[WhatsAppService]
+    H --> WA
+    WA -->|"POST nomor, pesan"| BOT["Node.js WhatsApp bot<br/>(separate, not in this repo)"]
+```
+
+### User flow
+
+```mermaid
+sequenceDiagram
+    actor Guest
+    actor Operator
+    participant App as Antrean app
+    participant Bot as WhatsApp bot
+    Guest->>App: Open queue page
+    App-->>Guest: Current number and people waiting
+    Guest->>App: Sign up (name, WhatsApp, payment)
+    App-->>Guest: Queue number (saved on the device)
+    Operator->>App: Log in at /Admins
+    Operator->>App: Call next
+    App->>Bot: Message the called guest and the next one
+    App-->>Guest: Board shows the new number (next poll)
+    Operator->>App: Undo last call (if needed)
+```
+
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## 🧰 Tech stack
+
+| Area | Technology |
+|---|---|
+| Framework | ![.NET](https://img.shields.io/badge/.NET_8-512BD4?logo=dotnet&logoColor=white) ASP.NET Core MVC with Razor Views |
+| Database | ![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white) via `Microsoft.Data.SqlClient` (ADO.NET) |
+| Front end | ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) (no framework) |
+| Notifications | A separate ![Node.js](https://img.shields.io/badge/Node.js-5FA04E?logo=nodedotjs&logoColor=white) WhatsApp bot (not included) |
+| Fonts | [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Figtree](https://fonts.google.com/specimen/Figtree) (SIL OFL) |
+
+## 🚀 Getting started
+
+**Prerequisites:** the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). SQL Server is only needed outside demo mode.
+
+```bash
+git clone https://github.com/Jiiooo/Antrean_Photobooth.git
+cd Antrean_Photobooth
+```
+
+<details open>
+<summary><b>🧪 Demo mode (no database)</b></summary>
 
 ```bash
 dotnet run --project Antrean_Photobooth --launch-profile demo
 ```
 
-Open <http://localhost:5080>. The operator panel is at `/Admins`, with user `operator` and password `demo-only`. Data lives in memory only. This mode is only available in the Development environment.
+Open <http://localhost:5080>. The operator panel is at `/Admins`, with user `operator` and password `demo-only`. Data lives in memory only.
 
-### With SQL Server
+> [!WARNING]
+> Demo mode is only available in the `Development` environment, and the `demo-only` password belongs to the sample profile. Never reuse it anywhere else.
+
+</details>
+
+<details>
+<summary><b>🗄️ With SQL Server (development)</b></summary>
 
 1. Run [db/schema.sql](db/schema.sql) on a new server.
 2. Create `Antrean_Photobooth/appsettings.Development.json` (already in `.gitignore`):
@@ -67,19 +211,44 @@ Open <http://localhost:5080>. The operator panel is at `/Admins`, with user `ope
    dotnet run --project Antrean_Photobooth --launch-profile http
    ```
 
-In production, set the same values through environment variables (`ConnectionStrings__DefaultConnection`, `Admin__Username`, `Admin__Password`). If the operator account is empty, login is rejected.
+</details>
 
-## Configuration
+<details>
+<summary><b>🚢 Production</b></summary>
+
+Set the same values through environment variables:
+
+```bash
+export ConnectionStrings__DefaultConnection="..."
+export Admin__Username="..."
+export Admin__Password="..."
+```
+
+If the operator account is empty, login is rejected.
+
+</details>
+
+> [!TIP]
+> To test WhatsApp notifications locally, point `WhatsApp__ApiUrl` at any endpoint that accepts a POST of `{ "nomor", "pesan" }`. Leave it empty to turn notifications off, as the demo profile does.
+
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## ⚙️ Configuration
+
+Names only; set values in `appsettings.Development.json` or environment variables.
 
 | Key | Purpose |
 |---|---|
-| `Booth:*` | Event name, organizers, price, session length, QRIS image and recipient name, public URL |
-| `WhatsApp:ApiUrl` | Bot endpoint; accepts a POST of `{ "nomor", "pesan" }` (number, message). Leave empty to turn notifications off |
+| `ConnectionStrings:DefaultConnection` | SQL Server connection (not needed in demo mode) |
 | `Admin:Username`, `Admin:Password` | Operator account |
+| `WhatsApp:ApiUrl` | Bot endpoint; accepts a POST of `{ "nomor", "pesan" }` (number, message). Empty turns notifications off |
+| `Booth:*` | Event name, organizer, price, session length, QRIS image and recipient name, public URL |
+| `Demo:Enabled` | Use in-memory sample data (Development environment only) |
 
-## Database schema
+## 🗃️ Database schema
 
-A single table, `TBL_Queue`:
+<details>
+<summary>Table <code>TBL_Queue</code> and procedures</summary>
 
 | Column | Type | Notes |
 |---|---|---|
@@ -94,20 +263,94 @@ A single table, `TBL_Queue`:
 
 Procedures: `sp_InsertAntrian`, `sp_CallNext`, `sp_UndoCall`, `sp_GetQueueList`, `sp_GetAdminStats`.
 
-This script was reconstructed from the application code rather than exported from the original database, and has not been tested on SQL Server.
+</details>
 
-## Structure
+> [!NOTE]
+> `db/schema.sql` was reconstructed from the application code rather than exported from the original database, and has not been tested on SQL Server.
 
-```
+## 🗂️ Project structure
+
+<details>
+<summary>Show the file tree</summary>
+
+```text
 Antrean_Photobooth/
-  Controllers/   guest pages, operator panel, login
-  Data/          SQL Server access and demo data
-  Options/       configuration classes
-  Service/       WhatsApp sender
-  Views/ wwwroot/
-db/schema.sql
+├── Controllers/   # Guest pages, operator panel, login
+├── Data/          # IQueueRepository, SQL Server and demo implementations
+├── Models/        # View models
+├── Options/       # Configuration classes
+├── Service/       # WhatsApp sender
+├── Views/         # Razor views
+└── wwwroot/       # CSS, JS, fonts, images
+db/schema.sql      # TBL_Queue and stored procedures
+docs/
+├── demo.gif       # Animated demo used in this README
+└── screenshots/   # Images used in this README
 ```
 
-## License
+</details>
 
-MIT, see [LICENSE](LICENSE).
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## 🗓️ Roadmap and known limitations
+
+- [x] Guest queue page with live updates and a saved ticket
+- [x] Operator panel with call next and undo
+- [x] WhatsApp notifications through an external bot
+- [x] Rate limiting, antiforgery and cookie login
+- [x] Demo mode that works without SQL Server
+- [ ] Test `db/schema.sql` against a real SQL Server (it was reconstructed from code)
+- [ ] Include the WhatsApp bot in this repo (it is a separate Node.js service today)
+- [ ] Automated tests (none yet)
+- [ ] A hosted demo (none yet)
+
+<p align="right"><a href="#top">↑ back to top</a></p>
+
+## ❓ FAQ and troubleshooting
+
+<details>
+<summary>The operator login is always rejected.</summary>
+
+`Admin:Username` and `Admin:Password` must both be set. In demo mode the `demo` launch profile sets them for you.
+
+</details>
+
+<details>
+<summary>I get HTTP 429 (too many requests).</summary>
+
+Login is limited to 8 attempts per minute and sign-up to 30 per minute for each IP address. Wait a minute and retry.
+
+</details>
+
+<details>
+<summary>The demo profile does nothing outside development.</summary>
+
+Demo mode is only allowed when `ASPNETCORE_ENVIRONMENT` is `Development`. The `demo` launch profile sets it.
+
+</details>
+
+<details>
+<summary>No WhatsApp messages arrive.</summary>
+
+The bot is a separate service. Check that `WhatsApp:ApiUrl` is set, the bot is running, and it accepts a POST with `nomor` and `pesan`. In demo mode notifications are off.
+
+</details>
+
+<details>
+<summary>Port 5080 is already in use.</summary>
+
+Stop the other process, or change `applicationUrl` for the profile in `Antrean_Photobooth/Properties/launchSettings.json`.
+
+</details>
+
+## 🙌 Credits
+
+- Built by [Jiiooo](https://github.com/Jiiooo) for the NHKBP Tj. Piayu Christmas event.
+- Event logos in `wwwroot/images/logo/` belong to their respective owners.
+- Fonts: Bricolage Grotesque and Figtree, under the SIL Open Font License.
+
+## 📄 License
+
+[MIT](LICENSE) © Jiiooo
+
+<p align="right"><a href="#top">↑ back to top</a></p>
