@@ -309,7 +309,7 @@ docs/
 ## ❓ FAQ and troubleshooting
 
 <details>
-<summary>The operator login says the account is not configured.</summary>
+<summary>The operator login is always rejected.</summary>
 
 `Admin:Username` and `Admin:Password` must both be set. In demo mode the `demo` launch profile sets them for you.
 
