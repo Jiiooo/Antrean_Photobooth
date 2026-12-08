@@ -324,8 +324,15 @@ Procedures: `sp_InsertAntrian`, `sp_CallNext`, `sp_UndoCall`, `sp_GetQueueList`,
 
 </details>
 
+There are two scripts:
+
+| Script | What it is |
+|---|---|
+| [`db/original/Antrean_Photobooth.sql`](db/original/Antrean_Photobooth.sql) | The **original schema** scripted from the production SQL Server database used at the event (December 2025): `TBL_Queue` plus `sp_CallNext`, `sp_GetQueueList`, `sp_InsertAntrian`, `sp_UndoCall`. Structure only — no guest data. |
+| [`db/schema.sql`](db/schema.sql) | The schema the **current code** expects. It matches the original but adds `sp_GetAdminStats` (used by the redesigned operator panel), a unique `Queue` column and wider `Email` (150) / tighter `No_Telp` (20) types. Use this one for a new server. |
+
 > [!NOTE]
-> `db/schema.sql` was reconstructed from the application code rather than exported from the original database, and has not been tested on SQL Server.
+> On a database created from the original script, add `sp_GetAdminStats` from `db/schema.sql` before running the current app. Guest data from the event is not published.
 
 ## 🗂️ Project structure
 
@@ -341,7 +348,9 @@ Antrean_Photobooth/
 ├── Service/       # WhatsApp sender
 ├── Views/         # Razor views
 └── wwwroot/       # CSS, JS, fonts, images
-db/schema.sql      # TBL_Queue and stored procedures
+db/
+├── schema.sql     # Schema used by the current code
+└── original/      # Original schema scripted from the event database (2025)
 Dockerfile         # Multi-stage image for Render or any container host
 render.yaml        # Render Blueprint for the public demo
 docs/
@@ -360,7 +369,8 @@ docs/
 - [x] WhatsApp notifications through an external bot
 - [x] Rate limiting, antiforgery and cookie login
 - [x] Demo mode that works without SQL Server
-- [ ] Test `db/schema.sql` against a real SQL Server (it was reconstructed from code)
+- [x] Publish the original database schema (`db/original/`)
+- [ ] Test `db/schema.sql` against a real SQL Server
 - [ ] Include the WhatsApp bot in this repo (it is a separate Node.js service today)
 - [ ] Automated tests (none yet)
 - [x] A hosted demo on Render (free plan)
