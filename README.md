@@ -331,6 +331,8 @@ There are two scripts:
 | [`db/original/Antrean_Photobooth.sql`](db/original/Antrean_Photobooth.sql) | The **original schema** scripted from the production SQL Server database used at the event (December 2025): `TBL_Queue` plus `sp_CallNext`, `sp_GetQueueList`, `sp_InsertAntrian`, `sp_UndoCall`. Structure only — no guest data. |
 | [`db/schema.sql`](db/schema.sql) | The schema the **current code** expects. It matches the original but adds `sp_GetAdminStats` (used by the redesigned operator panel), a unique `Queue` column and wider `Email` (150) / tighter `No_Telp` (20) types. Use this one for a new server. |
 
+[`db/sample-data.sql`](db/sample-data.sql) adds 15 made-up guests (fake names, `08000000xx` numbers, `@example.com` emails) in all three states, so you can try the app against SQL Server. It empties `TBL_Queue` first.
+
 > [!NOTE]
 > On a database created from the original script, add `sp_GetAdminStats` from `db/schema.sql` before running the current app. Guest data from the event is not published.
 
@@ -350,6 +352,7 @@ Antrean_Photobooth/
 └── wwwroot/       # CSS, JS, fonts, images
 db/
 ├── schema.sql     # Schema used by the current code
+├── sample-data.sql # Fake guests for trying the app
 └── original/      # Original schema scripted from the event database (2025)
 Dockerfile         # Multi-stage image for Render or any container host
 render.yaml        # Render Blueprint for the public demo
