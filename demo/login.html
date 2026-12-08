@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c3b3a" />
+    <meta name="robots" content="noindex" />
+    <title>Masuk operator (demo)</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/demo.css" />
+</head>
+<body class="page-plain">
+    <aside class="demo-banner" aria-label="Info demo">
+        <span>Demo statis — data hanya tersimpan di browser Anda</span>
+        <nav aria-label="Halaman demo"><a href="index.html">Layar antrean</a><a href="operator.html">Panel operator</a></nav>
+        <button type="button" class="link" id="resetDemo">Reset data demo</button>
+    </aside>
+    <main class="sheet">
+        <h1>Masuk operator</h1>
+        <p>Photo Booth Natal NHKBP Tj. Piayu</p>
+        <p class="demo-creds">Akun demo (khusus demo, dicek di browser saja): <strong>operator</strong> / <strong>demo-only</strong></p>
+        <form id="loginForm" novalidate>
+            <label for="username">Nama pengguna</label>
+            <input id="username" name="username" autocomplete="username" required />
+            <label for="password">Kata sandi</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <p class="form-error" id="loginError" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary btn-large">Masuk</button>
+        </form>
+    </main>
+
+    <script src="/js/store.js"></script>
+    <script src="/js/login.js"></script>
+</body>
+</html>

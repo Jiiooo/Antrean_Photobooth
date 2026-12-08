@@ -33,6 +33,7 @@
 
 - [About](#-about)
 - [Live demo](#-live-demo)
+- [Live demo (static)](#-live-demo-static)
 - [Demo](#-demo)
 - [Screenshots](#-screenshots)
 - [Features](#-features)
@@ -68,6 +69,30 @@ A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests
 > This is a **public demo with fake data**. The queue lives in memory, resets on every restart and holds at most 500 entries. WhatsApp notifications are turned off. The `demo-only` password exists only for this demo (it is set as a Render environment variable) and is never used anywhere real.
 >
 > It runs on Render's free plan, which sleeps after 15 minutes without traffic, so the first visit can take **30–60 seconds** to wake up.
+
+## ⚡ Live demo (static)
+
+**<https://antrean-photobooth.vercel.app>** · operator panel at [`/operator`](https://antrean-photobooth.vercel.app/operator) (login `operator` / `demo-only`)
+
+There are two demos:
+
+| | Static demo (Vercel) | Full app (Render) |
+|---|---|---|
+| What runs | Plain HTML + vanilla JS in [`demo/`](demo/), no server | The real ASP.NET Core app in Docker |
+| Data | Your browser's `localStorage`, seeded with the same fake data | Server memory, shared by all visitors |
+| Live updates | Between tabs of the same browser (`BroadcastChannel`) | Between all devices (polling) |
+| Login | Checked in the browser, demo only | Cookie auth on the server |
+| Wake-up time | Instant | 30–60 s on the free plan |
+
+The static demo recreates the same pages, styles and flow, but it is a mock: nothing is sent to a server, WhatsApp is not simulated, and the QR code is a fake placeholder (not a real QRIS). Open the queue page and the operator panel in two tabs to see calls appear live.
+
+Run it locally (any static server works):
+
+```bash
+cd demo && python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000> and <http://localhost:8000/operator.html>. See [`demo/README.md`](demo/README.md).
 
 ## 🎬 Demo
 
