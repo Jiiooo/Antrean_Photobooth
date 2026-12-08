@@ -12,3 +12,7 @@ obj/
 # Local secrets
 appsettings.Development.json
 appsettings.*.local.json
+
+# Vercel CLI link and local env pulled by `vercel link`
+.vercel/
+.env.local

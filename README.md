@@ -33,7 +33,6 @@
 
 - [About](#-about)
 - [Live demo](#-live-demo)
-- [Live demo (static)](#-live-demo-static)
 - [Demo](#-demo)
 - [Screenshots](#-screenshots)
 - [Features](#-features)
@@ -58,31 +57,24 @@ A queue system for the photobooth at the NHKBP Tj. Piayu Christmas event. Guests
 
 ## 🌐 Live demo
 
-**<https://antrean-photobooth.onrender.com>** · operator panel at [`/Admins`](https://antrean-photobooth.onrender.com/Admins)
+**<https://antrean-photobooth.vercel.app>** · operator panel at [`/operator`](https://antrean-photobooth.vercel.app/operator)
 
 | Operator login (demo only) | |
 |---|---|
 | Username | `operator` |
 | Password | `demo-only` |
 
-> [!NOTE]
-> This is a **public demo with fake data**. The queue lives in memory, resets on every restart and holds at most 500 entries. WhatsApp notifications are turned off. The `demo-only` password exists only for this demo (it is set as a Render environment variable) and is never used anywhere real.
->
-> It runs on Render's free plan, which sleeps after 15 minutes without traffic, so the first visit can take **30–60 seconds** to wake up.
+The live demo is the **static version** in [`demo/`](demo/), hosted on Vercel and deployed automatically on every push to `main`. The full ASP.NET Core app is not hosted publicly (free container hosts require a payment card), but you can run it yourself in demo mode or deploy it to Render with the button in [Deploy your own](#-deploy-your-own).
 
-## ⚡ Live demo (static)
+There are two ways to try it:
 
-**<https://antrean-photobooth.vercel.app>** · operator panel at [`/operator`](https://antrean-photobooth.vercel.app/operator) (login `operator` / `demo-only`)
-
-There are two demos:
-
-| | Static demo (Vercel) | Full app (Render) |
+| | Static demo (Vercel, live) | Full app (self-hosted or Render) |
 |---|---|---|
 | What runs | Plain HTML + vanilla JS in [`demo/`](demo/), no server | The real ASP.NET Core app in Docker |
 | Data | Your browser's `localStorage`, seeded with the same fake data | Server memory, shared by all visitors |
 | Live updates | Between tabs of the same browser (`BroadcastChannel`) | Between all devices (polling) |
 | Login | Checked in the browser, demo only | Cookie auth on the server |
-| Wake-up time | Instant | 30–60 s on the free plan |
+| Wake-up time | Instant | Instant locally; 30–60 s on Render's free plan |
 
 The static demo recreates the same pages, styles and flow, but it is a mock: nothing is sent to a server, WhatsApp is not simulated, and the QR code is a fake placeholder (not a real QRIS). Open the queue page and the operator panel in two tabs to see calls appear live.
 
@@ -376,7 +368,8 @@ docs/
 - [ ] Test `db/schema.sql` against a real SQL Server
 - [ ] Include the WhatsApp bot in this repo (it is a separate Node.js service today)
 - [ ] Automated tests (none yet)
-- [x] A hosted demo on Render (free plan)
+- [x] A hosted static demo on Vercel, deployed automatically from `demo/`
+- [ ] Host the full ASP.NET Core app publicly (Render config is ready; needs an account with a payment card)
 
 <p align="right"><a href="#top">↑ back to top</a></p>
 
