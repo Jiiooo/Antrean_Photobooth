@@ -1,0 +1,14 @@
+/* Tambahan khusus demo statis; site.css tetap salinan dari aplikasi asli. */
+.demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem .75rem; }
+.demo-banner .link { min-height: 32px; padding: .2rem .4rem; color: #1a1a1a; font-weight: 700; }
+.demo-banner .link:focus-visible { outline-color: #1a1a1a; }
+.demo-banner nav { display: flex; gap: .75rem; }
+.demo-banner a { color: #1a1a1a; font-weight: 700; }
+.qris svg { width: min(240px, 100%); height: auto; display: block; margin: 0 auto; }
+.qris-label { margin-top: .4rem; font-weight: 700; color: var(--berry); }
+.demo-note { margin-top: .75rem; font-size: .875rem; color: var(--muted); }
+.control .demo-note { color: #d5e8e5; }
+/* Halaman login memakai grid terpusat; banner tetap di atas selebar layar. */
+.page-plain { padding-top: 6rem; }
+.page-plain .demo-banner { position: fixed; top: 0; left: 0; right: 0; }
+.demo-creds strong { white-space: nowrap; }

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c3b3a" />
+    <meta name="robots" content="noindex" />
+    <title>Antrean Photo Booth Natal NHKBP Tj. Piayu (demo)</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/demo.css" />
+</head>
+<body class="page-public">
+    <aside class="demo-banner" aria-label="Info demo">
+        <span>Demo statis — data hanya tersimpan di browser Anda</span>
+        <nav aria-label="Halaman demo"><a href="index.html">Layar antrean</a><a href="operator.html">Panel operator</a></nav>
+        <button type="button" class="link" id="resetDemo">Reset data demo</button>
+    </aside>
+    <header class="masthead">
+        <img src="/images/logo/nhkbp.png" alt="Logo NHKBP Tj. Piayu" width="51" height="80" />
+        <p>Panitia Dokumentasi NHKBP Tj. Piayu</p>
+        <img src="/images/logo/remaja.png" alt="Logo Remaja HKBP Tj. Piayu" width="64" height="64" />
+    </header>
+
+    <main class="booth">
+        <section class="board" aria-labelledby="board-title">
+            <h2 id="board-title">Sedang dipanggil</h2>
+            <p class="board-number" id="currentNumber" aria-live="polite" aria-atomic="true">–</p>
+            <p class="board-state" id="boardState">Memuat antrean…</p>
+        </section>
+
+        <section class="intro">
+            <h1>Photo Booth Natal NHKBP Tj. Piayu</h1>
+            <p class="waiting-count"><strong id="totalWaiting">–</strong> orang sedang menunggu</p>
+
+            <div class="ticket" id="myTicket" hidden>
+                <p class="ticket-number" id="ticketNumber"></p>
+                <div>
+                    <p class="ticket-title">Nomor antrean kamu</p>
+                    <p id="ticketHint" aria-live="polite"></p>
+                    <button type="button" class="link" id="forgetTicket">Hapus dari perangkat ini</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-large" id="openForm">Ambil nomor antrean</button>
+            <p class="price">Sesi 5 menit, Rp 15.000 per sesi. Bayar tunai di meja atau lewat QRIS.</p>
+        </section>
+    </main>
+
+    <dialog id="registerDialog" aria-labelledby="register-title">
+        <form id="registerForm" novalidate>
+            <h2 id="register-title">Isi data diri</h2>
+
+            <label for="nama">Nama lengkap</label>
+            <input id="nama" name="nama" autocomplete="name" maxlength="100" required />
+
+            <label for="noTelp">Nomor WhatsApp</label>
+            <input id="noTelp" name="noTelp" type="tel" inputmode="numeric" autocomplete="tel" pattern="[0-9]{8,15}" maxlength="15" placeholder="Contoh: 081200000000" required aria-describedby="telp-help" />
+            <small id="telp-help">Angka saja. Di aplikasi asli panggilan giliran dikirim ke nomor ini; di demo tidak ada pesan yang dikirim.</small>
+
+            <label for="email">Email (boleh kosong)</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="150" />
+
+            <fieldset>
+                <legend>Cara bayar Rp 15.000</legend>
+                <label class="choice"><input type="radio" name="paymentType" value="Cash" checked /> Tunai di meja</label>
+                <label class="choice"><input type="radio" name="paymentType" value="QRIS" /> QRIS</label>
+            </fieldset>
+
+            <div class="qris" id="qrisPanel" hidden>
+                <div id="fakeQr"></div>
+                <p class="qris-label">CONTOH — bukan QRIS asli</p>
+                <ol>
+                    <li>Pindai kode QRIS.</li>
+                    <li>Pastikan nama penerima <strong>Demo</strong>.</li>
+                    <li>Ketik nominal <strong>Rp 15.000</strong>, lalu bayar.</li>
+                </ol>
+                <p class="demo-note">Ini demo: tidak ada pembayaran sungguhan.</p>
+            </div>
+
+            <p class="form-error" id="formError" role="alert" hidden></p>
+
+            <div class="actions">
+                <button type="button" class="btn btn-quiet" id="closeForm">Batal</button>
+                <button type="submit" class="btn btn-primary" id="submitForm">Ambil nomor</button>
+            </div>
+        </form>
+    </dialog>
+
+    <footer class="foot">Dibuat oleh Panitia Dokumentasi NHKBP Tj. Piayu · <a href="login.html">Masuk operator</a></footer>
+
+    <script src="/js/store.js"></script>
+    <script src="/js/queue.js"></script>
+</body>
+</html>

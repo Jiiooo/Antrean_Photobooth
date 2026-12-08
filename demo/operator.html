@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c3b3a" />
+    <meta name="robots" content="noindex" />
+    <title>Panel operator (demo)</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/demo.css" />
+</head>
+<body class="page-admin">
+    <aside class="demo-banner" aria-label="Info demo">
+        <span>Demo statis — data hanya tersimpan di browser Anda</span>
+        <nav aria-label="Halaman demo"><a href="index.html">Layar antrean</a><a href="operator.html">Panel operator</a></nav>
+        <button type="button" class="link" id="resetDemo">Reset data demo</button>
+    </aside>
+    <header class="topbar">
+        <h1>Panel operator <span>Photo Booth Natal NHKBP Tj. Piayu</span></h1>
+        <a href="index.html">Layar antrean</a>
+        <button type="button" class="btn btn-quiet" id="logout">Keluar</button>
+    </header>
+
+    <main class="desk">
+        <section class="control" aria-labelledby="control-title">
+            <h2 id="control-title">Nomor aktif</h2>
+            <p class="board-number" id="activeNumber" aria-live="polite" aria-atomic="true">–</p>
+            <button type="button" class="btn btn-flash btn-large" id="callNext">Panggil berikutnya</button>
+            <button type="button" class="btn btn-ghost" id="undoCall">Batalkan panggilan terakhir</button>
+            <p class="notice" id="notice" role="status"></p>
+            <p class="demo-note">Demo: pesan WhatsApp ke peserta tidak dikirim.</p>
+        </section>
+
+        <section class="list" aria-labelledby="list-title">
+            <div class="list-head">
+                <h2 id="list-title">Daftar peserta</h2>
+                <p><strong id="statWaiting">–</strong> menunggu dari <strong id="statTotal">–</strong> pendaftar</p>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>No.</th><th>Nama</th><th>WhatsApp</th><th>Jam</th><th>Bayar</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="rows"><tr><td colspan="6" class="empty">Memuat data…</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="confirmUndo" aria-labelledby="undo-title">
+        <form method="dialog">
+            <h2 id="undo-title">Batalkan panggilan terakhir?</h2>
+            <p>Nomor yang sedang aktif kembali menunggu.</p>
+            <div class="actions">
+                <button class="btn btn-quiet" value="no">Tidak</button>
+                <button class="btn btn-primary" value="yes">Ya, batalkan</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/js/store.js"></script>
+    <script src="/js/admin.js"></script>
+</body>
+</html>
